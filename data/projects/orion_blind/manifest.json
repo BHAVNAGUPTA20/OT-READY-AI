@@ -1,0 +1,706 @@
+{
+  "project": {
+    "name": "PROJECT ORION - Phase B blind set (synthetic)",
+    "variant": "blind",
+    "synthetic": true,
+    "description": "Synthetic hospital construction project: 6 operating theatres (dev) / 4 (blind). All data fictitious.",
+    "room_config": {
+      "AW": 1,
+      "VT": 1,
+      "PM": 1
+    }
+  },
+  "documents": [
+    {
+      "doc_id": "SPEC-01",
+      "filename": "orion_b_equipment_specification.docx",
+      "role": "specification",
+      "vendor_id": null
+    },
+    {
+      "doc_id": "TECH-DEL",
+      "filename": "delta_datasheet.pdf",
+      "role": "vendor_technical",
+      "vendor_id": "VENDOR-DELTA"
+    },
+    {
+      "doc_id": "QUOTE-DEL",
+      "filename": "delta_offer.docx",
+      "role": "vendor_quotation",
+      "vendor_id": "VENDOR-DELTA"
+    },
+    {
+      "doc_id": "TECH-ECH",
+      "filename": "echo_technical_offer.docx",
+      "role": "vendor_technical",
+      "vendor_id": "VENDOR-ECHO"
+    },
+    {
+      "doc_id": "QUOTE-ECH",
+      "filename": "echo_commercial_offer.pdf",
+      "role": "vendor_quotation",
+      "vendor_id": "VENDOR-ECHO"
+    },
+    {
+      "doc_id": "INFRA-GAS",
+      "filename": "orion_b_gas_services.docx",
+      "role": "infra_gas",
+      "vendor_id": "INFRA-MG-CONTRACTOR-B"
+    },
+    {
+      "doc_id": "INFRA-ELE",
+      "filename": "orion_b_electrical.pdf",
+      "role": "infra_electrical",
+      "vendor_id": "INFRA-EL-CONTRACTOR-B"
+    }
+  ],
+  "ground_truth": {
+    "requirements": [
+      {
+        "requirement_id": "AW-101",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "AW.fresh_gas_flow_max",
+        "operator": "min",
+        "value": 12,
+        "unit": "l/min"
+      },
+      {
+        "requirement_id": "AW-102",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "AW.tidal_volume",
+        "operator": "covers",
+        "value": 10,
+        "value_max": 1600,
+        "unit": "ml"
+      },
+      {
+        "requirement_id": "AW-103",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "AW.peep_max",
+        "operator": "min",
+        "value": 25,
+        "unit": "hpa"
+      },
+      {
+        "requirement_id": "AW-104",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "AW.battery",
+        "operator": "min",
+        "value": 1.5,
+        "unit": "hours"
+      },
+      {
+        "requirement_id": "AW-105",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "AW.agent_monitoring",
+        "operator": "present"
+      },
+      {
+        "requirement_id": "AW-106",
+        "parse_status": "unparsed",
+        "page": null
+      },
+      {
+        "requirement_id": "AW-107",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "AW.acc.gas_hoses",
+        "operator": "present"
+      },
+      {
+        "requirement_id": "AW-108",
+        "parse_status": "unparsed",
+        "page": null
+      },
+      {
+        "requirement_id": "VT-101",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "VT.peak_flow",
+        "operator": "min",
+        "value": 150,
+        "unit": "l/min"
+      },
+      {
+        "requirement_id": "VT-102",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "VT.weight",
+        "operator": "max",
+        "value": 40,
+        "unit": "kg"
+      },
+      {
+        "requirement_id": "VT-103",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "VT.niv",
+        "operator": "present"
+      },
+      {
+        "requirement_id": "VT-104",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "VT.battery",
+        "operator": "min",
+        "value": 90,
+        "unit": "minutes"
+      },
+      {
+        "requirement_id": "VT-105",
+        "parse_status": "unparsed",
+        "page": null
+      },
+      {
+        "requirement_id": "PM-101",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "PM.display_size",
+        "operator": "min",
+        "value": 19,
+        "unit": "inches"
+      },
+      {
+        "requirement_id": "PM-102",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "PM.etco2",
+        "operator": "present"
+      },
+      {
+        "requirement_id": "PM-103",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "PM.ibp_channels",
+        "operator": "min",
+        "value": 4,
+        "unit": "count"
+      },
+      {
+        "requirement_id": "PM-104",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "PM.hl7",
+        "operator": "present"
+      },
+      {
+        "requirement_id": "PM-105",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "PM.acc.nibp_cuffs",
+        "operator": "present"
+      },
+      {
+        "requirement_id": "DOC-101",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "DOC.service_manual",
+        "operator": "submitted"
+      },
+      {
+        "requirement_id": "DOC-102",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "DOC.conformity",
+        "operator": "submitted"
+      },
+      {
+        "requirement_id": "SC-101",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "SC.installation",
+        "operator": "included"
+      },
+      {
+        "requirement_id": "SC-102",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "SC.commissioning",
+        "operator": "included"
+      },
+      {
+        "requirement_id": "SC-103",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "SC.training",
+        "operator": "included"
+      },
+      {
+        "requirement_id": "SC-104",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "SC.warranty",
+        "operator": "min",
+        "value": 36,
+        "unit": "months"
+      },
+      {
+        "requirement_id": "SC-105",
+        "parse_status": "parsed",
+        "page": null,
+        "parameter_key": "SC.pm_warranty",
+        "operator": "included"
+      }
+    ],
+    "expected": {
+      "OT-SPEC": {
+        "VENDOR-DELTA": {
+          "AW-101": "VERIFIED_COMPLIANT",
+          "AW-102": "VERIFIED_COMPLIANT",
+          "AW-103": "VERIFIED_COMPLIANT",
+          "AW-104": "VERIFIED_NON_COMPLIANT",
+          "AW-105": "VERIFIED_COMPLIANT",
+          "AW-107": "VERIFIED_COMPLIANT",
+          "VT-101": "VERIFIED_COMPLIANT",
+          "VT-102": "VERIFIED_COMPLIANT",
+          "VT-103": "VERIFIED_COMPLIANT",
+          "VT-104": "VERIFIED_COMPLIANT",
+          "PM-101": "VERIFIED_COMPLIANT",
+          "PM-102": "VERIFIED_COMPLIANT",
+          "PM-103": "VERIFIED_COMPLIANT",
+          "PM-104": "VERIFIED_COMPLIANT",
+          "PM-105": "EVIDENCE_INSUFFICIENT",
+          "DOC-101": "VERIFIED_COMPLIANT",
+          "DOC-102": "VERIFIED_COMPLIANT"
+        },
+        "VENDOR-ECHO": {
+          "AW-101": "VERIFIED_COMPLIANT",
+          "AW-102": "VERIFIED_NON_COMPLIANT",
+          "AW-103": "VERIFIED_NON_COMPLIANT",
+          "AW-104": "VERIFIED_COMPLIANT",
+          "AW-105": "VERIFIED_NON_COMPLIANT",
+          "AW-107": "VERIFIED_COMPLIANT",
+          "VT-101": "VERIFIED_NON_COMPLIANT",
+          "VT-102": "CONFLICTING_EVIDENCE",
+          "VT-103": "VERIFIED_COMPLIANT",
+          "VT-104": "VERIFIED_COMPLIANT",
+          "PM-101": "VERIFIED_NON_COMPLIANT",
+          "PM-102": "VERIFIED_COMPLIANT",
+          "PM-103": "VERIFIED_NON_COMPLIANT",
+          "PM-104": "EVIDENCE_INSUFFICIENT",
+          "PM-105": "VERIFIED_NON_COMPLIANT",
+          "DOC-101": "EVIDENCE_INSUFFICIENT",
+          "DOC-102": "EVIDENCE_INSUFFICIENT"
+        }
+      },
+      "OT-BID": {
+        "VENDOR-DELTA": {
+          "SC-101": "VERIFIED_COMPLIANT",
+          "SC-102": "VERIFIED_COMPLIANT",
+          "SC-103": "VERIFIED_COMPLIANT",
+          "SC-104": "VERIFIED_COMPLIANT",
+          "SC-105": "VERIFIED_COMPLIANT",
+          "AW-107": "VERIFIED_COMPLIANT",
+          "PM-105": "CONFLICTING_EVIDENCE"
+        },
+        "VENDOR-ECHO": {
+          "SC-101": "VERIFIED_NON_COMPLIANT",
+          "SC-102": "CONFLICTING_EVIDENCE",
+          "SC-103": "VERIFIED_COMPLIANT",
+          "SC-104": "VERIFIED_NON_COMPLIANT",
+          "SC-105": "EVIDENCE_INSUFFICIENT",
+          "AW-107": "VERIFIED_COMPLIANT",
+          "PM-105": "VERIFIED_NON_COMPLIANT"
+        }
+      },
+      "OT-INTERFACE": {
+        "VENDOR-DELTA": {
+          "IF-GAS-PRESSURE-AW": "VERIFIED_COMPLIANT",
+          "IF-GAS-PRESSURE-VT": "VERIFIED_COMPLIANT",
+          "IF-GAS-O2": "VERIFIED_COMPLIANT",
+          "IF-GAS-AIR": "VERIFIED_COMPLIANT",
+          "IF-GAS-N2O": "VERIFIED_COMPLIANT",
+          "IF-GAS-AGSS": "EVIDENCE_INSUFFICIENT",
+          "IF-EL-VOLTAGE-AW": "VERIFIED_COMPLIANT",
+          "IF-EL-VOLTAGE-VT": "VERIFIED_COMPLIANT",
+          "IF-EL-VOLTAGE-PM": "VERIFIED_COMPLIANT",
+          "IF-EL-UPS-CAPACITY": "VERIFIED_COMPLIANT",
+          "IF-EL-UPS-OUTLETS": "VERIFIED_COMPLIANT",
+          "IF-EL-DATA": "VERIFIED_COMPLIANT"
+        },
+        "VENDOR-ECHO": {
+          "IF-GAS-PRESSURE-AW": "VERIFIED_COMPLIANT",
+          "IF-GAS-PRESSURE-VT": "VERIFIED_COMPLIANT",
+          "IF-GAS-O2": "VERIFIED_COMPLIANT",
+          "IF-GAS-AIR": "VERIFIED_COMPLIANT",
+          "IF-GAS-N2O": "VERIFIED_COMPLIANT",
+          "IF-GAS-AGSS": "EVIDENCE_INSUFFICIENT",
+          "IF-EL-VOLTAGE-AW": "VERIFIED_COMPLIANT",
+          "IF-EL-VOLTAGE-VT": "VERIFIED_COMPLIANT",
+          "IF-EL-VOLTAGE-PM": "VERIFIED_COMPLIANT",
+          "IF-EL-UPS-CAPACITY": "VERIFIED_COMPLIANT",
+          "IF-EL-UPS-OUTLETS": "VERIFIED_COMPLIANT"
+        }
+      },
+      "cross_conflicts": [],
+      "exclusions": {
+        "VENDOR-DELTA": [
+          [
+            "Paediatric NIBP cuffs are not included",
+            "PM.acc.nibp_cuffs"
+          ]
+        ],
+        "VENDOR-ECHO": [
+          [
+            "Commissioning is excluding",
+            "SC.commissioning"
+          ],
+          [
+            "Freight and insurance",
+            null
+          ]
+        ]
+      },
+      "unparsed_requirements": [
+        "AW-106",
+        "AW-108",
+        "VT-105",
+        "UNID"
+      ]
+    },
+    "claim_locations": {
+      "VENDOR-DELTA": {
+        "technical": {
+          "AW.fresh_gas_flow_max": [
+            {
+              "file": "delta_datasheet.pdf",
+              "page": 1,
+              "section": "1.1 Technical data"
+            }
+          ],
+          "AW.tidal_volume": [
+            {
+              "file": "delta_datasheet.pdf",
+              "page": 1,
+              "section": "1.1 Technical data"
+            }
+          ],
+          "AW.peep_max": [
+            {
+              "file": "delta_datasheet.pdf",
+              "page": 1,
+              "section": "1.1 Technical data"
+            }
+          ],
+          "AW.battery": [
+            {
+              "file": "delta_datasheet.pdf",
+              "page": 1,
+              "section": "1.1 Technical data"
+            }
+          ],
+          "AW.agent_monitoring": [
+            {
+              "file": "delta_datasheet.pdf",
+              "page": 1,
+              "section": "1.1 Technical data"
+            }
+          ],
+          "AW.acc.gas_hoses": [
+            {
+              "file": "delta_datasheet.pdf",
+              "page": 1,
+              "section": "1.3 Standard accessories"
+            }
+          ],
+          "VT.peak_flow": [
+            {
+              "file": "delta_datasheet.pdf",
+              "page": 1,
+              "section": "2.1 Technical data"
+            }
+          ],
+          "VT.weight": [
+            {
+              "file": "delta_datasheet.pdf",
+              "page": 1,
+              "section": "2.1 Technical data"
+            }
+          ],
+          "VT.niv": [
+            {
+              "file": "delta_datasheet.pdf",
+              "page": 1,
+              "section": "2.1 Technical data"
+            }
+          ],
+          "VT.battery": [
+            {
+              "file": "delta_datasheet.pdf",
+              "page": 1,
+              "section": "2.1 Technical data"
+            }
+          ],
+          "PM.display_size": [
+            {
+              "file": "delta_datasheet.pdf",
+              "page": 2,
+              "section": "3.1 Technical data"
+            }
+          ],
+          "PM.etco2": [
+            {
+              "file": "delta_datasheet.pdf",
+              "page": 2,
+              "section": "3.1 Technical data"
+            }
+          ],
+          "PM.ibp_channels": [
+            {
+              "file": "delta_datasheet.pdf",
+              "page": 2,
+              "section": "3.1 Technical data"
+            }
+          ],
+          "PM.hl7": [
+            {
+              "file": "delta_datasheet.pdf",
+              "page": 2,
+              "section": "3.1 Technical data"
+            }
+          ],
+          "PM.acc.nibp_cuffs": [
+            {
+              "file": "delta_datasheet.pdf",
+              "page": 2,
+              "section": "3.3 Standard accessories"
+            }
+          ],
+          "DOC.service_manual": [
+            {
+              "file": "delta_datasheet.pdf",
+              "page": 2,
+              "section": "4. Documents enclosed"
+            }
+          ],
+          "DOC.conformity": [
+            {
+              "file": "delta_datasheet.pdf",
+              "page": 2,
+              "section": "4. Documents enclosed"
+            }
+          ]
+        },
+        "quotation": {
+          "SC.installation": [
+            {
+              "file": "delta_offer.docx",
+              "page": null,
+              "section": "2. Scope of supply"
+            }
+          ],
+          "SC.commissioning": [
+            {
+              "file": "delta_offer.docx",
+              "page": null,
+              "section": "2. Scope of supply"
+            }
+          ],
+          "SC.training": [
+            {
+              "file": "delta_offer.docx",
+              "page": null,
+              "section": "2. Scope of supply"
+            }
+          ],
+          "SC.warranty": [
+            {
+              "file": "delta_offer.docx",
+              "page": null,
+              "section": "2. Scope of supply"
+            }
+          ],
+          "SC.pm_warranty": [
+            {
+              "file": "delta_offer.docx",
+              "page": null,
+              "section": "2. Scope of supply"
+            }
+          ],
+          "AW.acc.gas_hoses": [
+            {
+              "file": "delta_offer.docx",
+              "page": null,
+              "section": "3. Accessories included"
+            }
+          ],
+          "PM.acc.nibp_cuffs": [
+            {
+              "file": "delta_offer.docx",
+              "page": null,
+              "section": "3. Accessories included"
+            }
+          ]
+        }
+      },
+      "VENDOR-ECHO": {
+        "technical": {
+          "AW.fresh_gas_flow_max": [
+            {
+              "file": "echo_technical_offer.docx",
+              "page": null,
+              "section": "1.1 Technical data"
+            }
+          ],
+          "AW.tidal_volume": [
+            {
+              "file": "echo_technical_offer.docx",
+              "page": null,
+              "section": "1.1 Technical data"
+            }
+          ],
+          "AW.peep_max": [
+            {
+              "file": "echo_technical_offer.docx",
+              "page": null,
+              "section": "1.1 Technical data"
+            }
+          ],
+          "AW.battery": [
+            {
+              "file": "echo_technical_offer.docx",
+              "page": null,
+              "section": "1.1 Technical data"
+            }
+          ],
+          "AW.agent_monitoring": [
+            {
+              "file": "echo_technical_offer.docx",
+              "page": null,
+              "section": "1.1 Technical data"
+            }
+          ],
+          "AW.acc.gas_hoses": [
+            {
+              "file": "echo_technical_offer.docx",
+              "page": null,
+              "section": "1.3 Standard accessories"
+            }
+          ],
+          "VT.peak_flow": [
+            {
+              "file": "echo_technical_offer.docx",
+              "page": null,
+              "section": "2.1 Technical data"
+            }
+          ],
+          "VT.weight": [
+            {
+              "file": "echo_technical_offer.docx",
+              "page": null,
+              "section": "2.1 Technical data"
+            },
+            {
+              "file": "echo_technical_offer.docx",
+              "page": null,
+              "section": "5. Summary of key specifications"
+            }
+          ],
+          "VT.niv": [
+            {
+              "file": "echo_technical_offer.docx",
+              "page": null,
+              "section": "2.1 Technical data"
+            }
+          ],
+          "VT.battery": [
+            {
+              "file": "echo_technical_offer.docx",
+              "page": null,
+              "section": "2.1 Technical data"
+            }
+          ],
+          "PM.display_size": [
+            {
+              "file": "echo_technical_offer.docx",
+              "page": null,
+              "section": "3.1 Technical data"
+            }
+          ],
+          "PM.etco2": [
+            {
+              "file": "echo_technical_offer.docx",
+              "page": null,
+              "section": "3.1 Technical data"
+            }
+          ],
+          "PM.ibp_channels": [
+            {
+              "file": "echo_technical_offer.docx",
+              "page": null,
+              "section": "3.1 Technical data"
+            }
+          ],
+          "PM.acc.nibp_cuffs": [
+            {
+              "file": "echo_technical_offer.docx",
+              "page": null,
+              "section": "3.4 Optional accessories"
+            }
+          ],
+          "DOC.service_manual": [
+            {
+              "file": "echo_technical_offer.docx",
+              "page": null,
+              "section": "4. Documents enclosed"
+            }
+          ]
+        },
+        "quotation": {
+          "SC.installation": [
+            {
+              "file": "echo_commercial_offer.pdf",
+              "page": 1,
+              "section": "2. Scope of supply"
+            }
+          ],
+          "SC.commissioning": [
+            {
+              "file": "echo_commercial_offer.pdf",
+              "page": 1,
+              "section": "2. Scope of supply"
+            }
+          ],
+          "SC.training": [
+            {
+              "file": "echo_commercial_offer.pdf",
+              "page": 1,
+              "section": "2. Scope of supply"
+            }
+          ],
+          "SC.warranty": [
+            {
+              "file": "echo_commercial_offer.pdf",
+              "page": 1,
+              "section": "2. Scope of supply"
+            }
+          ],
+          "AW.acc.gas_hoses": [
+            {
+              "file": "echo_commercial_offer.pdf",
+              "page": 1,
+              "section": "3. Accessories included"
+            }
+          ],
+          "PM.acc.nibp_cuffs": [
+            {
+              "file": "echo_commercial_offer.pdf",
+              "page": 1,
+              "section": "3. Accessories included"
+            }
+          ]
+        }
+      }
+    },
+    "quoted_totals": {
+      "VENDOR-DELTA": 304000,
+      "VENDOR-ECHO": 230000
+    }
+  },
+  "notice": "SYNTHETIC DOCUMENT. All names, models, prices and values are fictitious and were created to demonstrate OT-READY AI. They are not real specifications or clinical standards."
+}

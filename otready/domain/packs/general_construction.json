@@ -1,0 +1,32 @@
+{
+  "name": "general_construction",
+  "title": "General construction procurement (example pack: HVAC chillers & generators)",
+  "notice": "Example vocabulary showing the platform is domain-agnostic. Thresholds always come from the project's own specification documents.",
+  "categories": {
+    "CH": {"label": "Chiller", "domain": "hvac", "equipment": true, "heading_keywords": ["chiller"]},
+    "GN": {"label": "Standby generator", "domain": "electrical", "equipment": true, "heading_keywords": ["generator"]},
+    "DOC": {"label": "Documentation", "domain": "documentation", "equipment": false, "heading_keywords": ["documents enclosed", "documentation"]},
+    "SC": {"label": "Commercial scope", "domain": "commercial", "equipment": false, "heading_keywords": ["scope of supply", "scope of works"]}
+  },
+  "parameters": [
+    {"key": "CH.cooling_capacity", "category": "CH", "kind": "numeric", "dimension": "power", "label": "Cooling capacity",
+     "synonyms": ["nominal cooling capacity", "cooling capacity"]},
+    {"key": "CH.noise", "category": "CH", "kind": "numeric", "dimension": "sound", "label": "Sound pressure level",
+     "synonyms": ["sound pressure level", "noise level"]},
+    {"key": "CH.bms", "category": "CH", "kind": "feature", "label": "BMS integration",
+     "synonyms": ["bms integration", "building management system integration"]},
+    {"key": "GN.prime_rating", "category": "GN", "kind": "numeric", "dimension": "apparent_power", "label": "Prime rating",
+     "synonyms": ["prime rating", "prime power rating"]},
+    {"key": "GN.fuel_autonomy", "category": "GN", "kind": "numeric", "dimension": "time", "label": "Fuel autonomy at full load",
+     "synonyms": ["fuel autonomy at full load", "fuel autonomy", "running time at full load"]},
+    {"key": "DOC.om_manual", "category": "DOC", "kind": "document", "label": "O&M manual",
+     "synonyms": ["operation and maintenance manual", "o&m manual"]},
+    {"key": "SC.installation", "category": "SC", "kind": "scope", "label": "Installation", "synonyms": ["installation"]},
+    {"key": "SC.commissioning", "category": "SC", "kind": "scope", "label": "Commissioning", "synonyms": ["testing and commissioning", "commissioning"]},
+    {"key": "SC.warranty", "category": "SC", "kind": "numeric", "dimension": "calendar", "label": "Warranty period",
+     "synonyms": ["warranty period", "defects liability period", "warranty"]}
+  ],
+  "interface_parameters": {"applies_to": [], "items": []},
+  "exclusion_phrases": ["excludes", "excluding", "excluded", "not included", "by others", "at additional cost", "not in our scope"],
+  "default_room_config": {}
+}

@@ -1,0 +1,12 @@
+[project]
+name = "ot-ready-ai"
+version = "0.1.0"
+description = "OT-READY AI — Operating Theatre Intelligence & Procurement Assurance Platform"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning"]
+markers = ["slow: end-to-end tests (dashboard, MCP subprocess)"]

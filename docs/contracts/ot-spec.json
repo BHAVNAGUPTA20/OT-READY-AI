@@ -1,0 +1,929 @@
+{
+  "agent": "OT-SPEC",
+  "version": "0.1.0",
+  "description": "Extracts requirements from specification documents (PDF/DOCX) and compares them with vendor technical submissions, detecting deviations and missing information with cited evidence.",
+  "accepts_document_roles": [
+    "specification",
+    "vendor_technical"
+  ],
+  "input_schema": {
+    "$defs": {
+      "AgentOptions": {
+        "properties": {
+          "use_llm": {
+            "default": false,
+            "title": "Use Llm",
+            "type": "boolean"
+          },
+          "domain_pack": {
+            "default": "ot_healthcare",
+            "title": "Domain Pack",
+            "type": "string"
+          },
+          "review_threshold": {
+            "default": 0.8,
+            "title": "Review Threshold",
+            "type": "number"
+          },
+          "room_config": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Equipment category -> quantity per operating theatre",
+            "title": "Room Config",
+            "type": "object"
+          }
+        },
+        "title": "AgentOptions",
+        "type": "object"
+      },
+      "DocRole": {
+        "enum": [
+          "specification",
+          "vendor_technical",
+          "vendor_quotation",
+          "infra_gas",
+          "infra_electrical",
+          "other"
+        ],
+        "title": "DocRole",
+        "type": "string"
+      },
+      "DocumentInput": {
+        "description": "How a caller hands a document to an agent: a server-side path or base64 content.",
+        "properties": {
+          "doc_id": {
+            "title": "Doc Id",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/$defs/DocRole"
+          },
+          "vendor_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Vendor/contractor identifier for submissions",
+            "title": "Vendor Id"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Path"
+          },
+          "content_b64": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Content B64"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Filename"
+          }
+        },
+        "required": [
+          "doc_id",
+          "role"
+        ],
+        "title": "DocumentInput",
+        "type": "object"
+      },
+      "Evidence": {
+        "properties": {
+          "doc_id": {
+            "title": "Doc Id",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Page"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Section"
+          },
+          "segment_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Segment Index"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "verified": {
+            "default": false,
+            "description": "Excerpt confirmed to exist verbatim at the cited location",
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "doc_id",
+          "filename",
+          "excerpt"
+        ],
+        "title": "Evidence",
+        "type": "object"
+      },
+      "Requirement": {
+        "properties": {
+          "requirement_id": {
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Category"
+          },
+          "parameter_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parameter Key"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kind"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Operator"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Value"
+          },
+          "value_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Value Max"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Unit"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "extraction_method": {
+            "default": "deterministic",
+            "enum": [
+              "deterministic",
+              "llm"
+            ],
+            "title": "Extraction Method",
+            "type": "string"
+          },
+          "parse_status": {
+            "default": "parsed",
+            "enum": [
+              "parsed",
+              "unparsed"
+            ],
+            "title": "Parse Status",
+            "type": "string"
+          },
+          "parse_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parse Note"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "text",
+          "source"
+        ],
+        "title": "Requirement",
+        "type": "object"
+      }
+    },
+    "properties": {
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      },
+      "project_id": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "title": "Project Id"
+      },
+      "documents": {
+        "items": {
+          "$ref": "#/$defs/DocumentInput"
+        },
+        "title": "Documents",
+        "type": "array"
+      },
+      "options": {
+        "$ref": "#/$defs/AgentOptions"
+      },
+      "requirements": {
+        "anyOf": [
+          {
+            "items": {
+              "$ref": "#/$defs/Requirement"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null,
+        "description": "Optional pre-extracted requirements (skips extraction)",
+        "title": "Requirements"
+      }
+    },
+    "required": [
+      "documents"
+    ],
+    "title": "AgentRequest",
+    "type": "object"
+  },
+  "output_schema": {
+    "$defs": {
+      "Classification": {
+        "enum": [
+          "VERIFIED_COMPLIANT",
+          "VERIFIED_NON_COMPLIANT",
+          "EVIDENCE_INSUFFICIENT",
+          "CONFLICTING_EVIDENCE"
+        ],
+        "title": "Classification",
+        "type": "string"
+      },
+      "Evidence": {
+        "properties": {
+          "doc_id": {
+            "title": "Doc Id",
+            "type": "string"
+          },
+          "filename": {
+            "title": "Filename",
+            "type": "string"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Page"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Section"
+          },
+          "segment_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Segment Index"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "verified": {
+            "default": false,
+            "description": "Excerpt confirmed to exist verbatim at the cited location",
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "doc_id",
+          "filename",
+          "excerpt"
+        ],
+        "title": "Evidence",
+        "type": "object"
+      },
+      "Finding": {
+        "properties": {
+          "finding_id": {
+            "title": "Finding Id",
+            "type": "string"
+          },
+          "agent": {
+            "title": "Agent",
+            "type": "string"
+          },
+          "finding_type": {
+            "$ref": "#/$defs/FindingType"
+          },
+          "requirement_id": {
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "vendor_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Vendor Id"
+          },
+          "subject_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Subject Key"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "classification": {
+            "$ref": "#/$defs/Classification"
+          },
+          "expected_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Expected Value"
+          },
+          "observed_value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Observed Value"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/$defs/Evidence"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "reasoning": {
+            "title": "Reasoning",
+            "type": "string"
+          },
+          "confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "requires_engineering_review": {
+            "default": false,
+            "title": "Requires Engineering Review",
+            "type": "boolean"
+          },
+          "human_review_status": {
+            "$ref": "#/$defs/ReviewStatus",
+            "default": "PENDING"
+          },
+          "escalation_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Escalation Reason"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Domain"
+          }
+        },
+        "required": [
+          "agent",
+          "finding_type",
+          "requirement_id",
+          "title",
+          "classification",
+          "reasoning",
+          "confidence"
+        ],
+        "title": "Finding",
+        "type": "object"
+      },
+      "FindingType": {
+        "enum": [
+          "requirement_compliance",
+          "missing_accessory",
+          "scope_gap",
+          "hidden_exclusion",
+          "interface_check",
+          "undocumented_dependency",
+          "cross_agent_conflict",
+          "unparsed_requirement"
+        ],
+        "title": "FindingType",
+        "type": "string"
+      },
+      "Requirement": {
+        "properties": {
+          "requirement_id": {
+            "title": "Requirement Id",
+            "type": "string"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Category"
+          },
+          "parameter_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parameter Key"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Kind"
+          },
+          "operator": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Operator"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Value"
+          },
+          "value_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Value Max"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Unit"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "extraction_method": {
+            "default": "deterministic",
+            "enum": [
+              "deterministic",
+              "llm"
+            ],
+            "title": "Extraction Method",
+            "type": "string"
+          },
+          "parse_status": {
+            "default": "parsed",
+            "enum": [
+              "parsed",
+              "unparsed"
+            ],
+            "title": "Parse Status",
+            "type": "string"
+          },
+          "parse_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parse Note"
+          }
+        },
+        "required": [
+          "requirement_id",
+          "text",
+          "source"
+        ],
+        "title": "Requirement",
+        "type": "object"
+      },
+      "ReviewStatus": {
+        "enum": [
+          "PENDING",
+          "NOT_REQUIRED",
+          "APPROVED",
+          "REJECTED",
+          "OVERRIDDEN"
+        ],
+        "title": "ReviewStatus",
+        "type": "string"
+      },
+      "VendorBidSummary": {
+        "properties": {
+          "vendor_id": {
+            "title": "Vendor Id",
+            "type": "string"
+          },
+          "quotation_doc": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Quotation Doc"
+          },
+          "total_price": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Total Price"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Currency"
+          },
+          "line_items": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Line Items",
+            "type": "array"
+          },
+          "scope": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Scope",
+            "type": "object"
+          },
+          "accessories": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Accessories",
+            "type": "object"
+          },
+          "exclusions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Exclusions",
+            "type": "array"
+          },
+          "price_comparable": {
+            "default": true,
+            "title": "Price Comparable",
+            "type": "boolean"
+          },
+          "comparability_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Comparability Note"
+          }
+        },
+        "required": [
+          "vendor_id"
+        ],
+        "title": "VendorBidSummary",
+        "type": "object"
+      }
+    },
+    "properties": {
+      "agent": {
+        "title": "Agent",
+        "type": "string"
+      },
+      "agent_version": {
+        "title": "Agent Version",
+        "type": "string"
+      },
+      "request_id": {
+        "title": "Request Id",
+        "type": "string"
+      },
+      "status": {
+        "enum": [
+          "completed",
+          "partial",
+          "failed"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "started_at": {
+        "title": "Started At",
+        "type": "string"
+      },
+      "finished_at": {
+        "title": "Finished At",
+        "type": "string"
+      },
+      "findings": {
+        "items": {
+          "$ref": "#/$defs/Finding"
+        },
+        "title": "Findings",
+        "type": "array"
+      },
+      "requirements": {
+        "items": {
+          "$ref": "#/$defs/Requirement"
+        },
+        "title": "Requirements",
+        "type": "array"
+      },
+      "bid_summaries": {
+        "items": {
+          "$ref": "#/$defs/VendorBidSummary"
+        },
+        "title": "Bid Summaries",
+        "type": "array"
+      },
+      "warnings": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Warnings",
+        "type": "array"
+      },
+      "errors": {
+        "items": {
+          "type": "string"
+        },
+        "title": "Errors",
+        "type": "array"
+      },
+      "llm_used": {
+        "default": false,
+        "title": "Llm Used",
+        "type": "boolean"
+      }
+    },
+    "required": [
+      "agent",
+      "agent_version",
+      "request_id",
+      "status",
+      "started_at",
+      "finished_at"
+    ],
+    "title": "AgentResponse",
+    "type": "object"
+  },
+  "guarantees": [
+    "Structured JSON output validated by Pydantic",
+    "Every finding cites document, page/section and verbatim excerpt",
+    "Missing evidence is classified EVIDENCE_INSUFFICIENT, never compliant",
+    "Compliance decided by deterministic rules; LLM used only for extraction",
+    "Uncertain findings are escalated to the human review queue"
+  ]
+}
