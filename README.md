@@ -11,9 +11,6 @@ equipment–infrastructure interface risks **before** operating theatre equipmen
 > not certify equipment safety. "Verified" means *verified against the documents submitted*. Every finding needs
 > confirmation by qualified procurement, biomedical and engineering staff.
 
-> **Not deployment-ready.** Authentication, role-based access, independent validation on real tenders and the other
-> open items in `docs/AUDIT_REPORT.md` must be resolved before institutional use.
-
 > **Illustrative data.** PROJECT ORION and every vendor, model, price and requirement value in it are **synthetic**. No real
 > regulatory requirements, clinical standards or equipment specifications are encoded anywhere in this code.
 
