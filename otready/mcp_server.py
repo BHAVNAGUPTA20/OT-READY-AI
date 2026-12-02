@@ -26,8 +26,10 @@ mcp = _Server(name="ot-ready-ai", instructions=(
 
 
 def _request(documents: list[dict[str, Any]], options: Optional[dict[str, Any]]) -> AgentRequest:
-    return AgentRequest(documents=[DocumentInput.model_validate(d) for d in documents],
-                        options=AgentOptions.model_validate(options or {}))
+    req = AgentRequest(documents=[DocumentInput.model_validate(d) for d in documents],
+                       options=AgentOptions.model_validate(options or {}))
+    services.enforce_path_policy(req.documents)  # audit fix S-03: no arbitrary file reads via MCP
+    return req
 
 
 @mcp.tool()

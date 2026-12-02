@@ -69,7 +69,7 @@ def test_orchestrator_validates_every_citation(dev_result):
     assert dev_result.validation_issues == []
     assert all(e.verified for f in dev_result.findings for e in f.evidence)
     assert [s["step"] for s in dev_result.steps] == ["ingest", "OT-SPEC", "OT-BID", "OT-INTERFACE", "validate",
-                                                     "cross_check"]
+                                                     "cross_check", "deduplicate"]
 
 
 def test_escalation_policy(dev_result):
@@ -93,16 +93,18 @@ def test_no_documents_does_not_invent_anything():
     assert resp.warnings
 
 
-import pytest
 
-
-@pytest.mark.xfail(strict=True, reason="KNOWN FAILURE found on the blind set: qualifiers inside an accessory "
-                   "requirement (e.g. 'adult and paediatric') are not checked, so a partial offer is called compliant.")
-def test_known_failure_partial_accessory_qualifier(tmp_path):
+def test_regression_pm105_partial_accessory_scope_not_compliant(tmp_path):
+    """Audit issue A-01 (blind set): 'NIBP cuff set, adult' offered against a requirement for adult AND
+    paediatric cuffs was classified VERIFIED_COMPLIANT (0.97, no human review). Must now be escalated."""
     from otready.evaluation import request_from_manifest
+    from otready.models import ReviewStatus
     from otready.synthetic.orion import generate
 
     generate(tmp_path, "blind")
     resp = SpecAgent().run(request_from_manifest(tmp_path))
     f = next(x for x in resp.findings if x.vendor_id == "VENDOR-DELTA" and x.requirement_id == "PM-105")
-    assert f.classification != C.VERIFIED_COMPLIANT
+    assert f.classification == C.EVIDENCE_INSUFFICIENT
+    assert "paediatric" in f.reasoning and f.human_review_status == ReviewStatus.PENDING
+    req = next(r for r in resp.requirements if r.requirement_id == "PM-105")
+    assert req.qualifiers == ["adult", "paediatric"]

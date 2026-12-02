@@ -11,8 +11,12 @@ from ..validation.units import NUM, UNIT_RE, ParsedValue, clean_text, parse_numb
 
 REQ_ID = re.compile(r"^\s*\[?([A-Z]{2,4}-[A-Z]{0,2}\d{1,3})\]?\s*[:.\-–|)]?\s+(.{8,})$")
 
-_MIN = rf"(?:not less than|no less than|at least|a minimum of|minimum of|>=)\s*({NUM})\s*({UNIT_RE})?"
-_MAX = rf"(?:not more than|no more than|not exceed(?:ing)?|a maximum of|<=|not greater than)\s*({NUM})\s*({UNIT_RE})?"
+_MIN = (rf"(?:not be less than|not be lower than|not less than|no less than|no lower than|at least|a minimum of|"
+        rf"minimum of|>=)\s*({NUM})\s*({UNIT_RE})?")
+_MAX = (rf"(?:not be more than|not be greater than|not more than|no more than|not exceed(?:ing)?|a maximum of|<=|"
+        rf"not greater than)\s*({NUM})\s*({UNIT_RE})?")
+_WORDNUM = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+            "eight": 8, "nine": 9, "ten": 10, "twelve": 12}
 _COVERS = rf"(?:include|cover|span)s?\s+(?:at least\s+)?(?:the range\s+)?(?:from\s+)?({NUM})\s*({UNIT_RE})?\s*(?:to|-)\s*({NUM})\s*({UNIT_RE})"
 _WITHIN = rf"(?:between\s+({NUM})\s*({UNIT_RE})?\s*and\s*({NUM})\s*({UNIT_RE})|within\s+(?:the range\s+(?:of\s+)?)?({NUM})\s*({UNIT_RE})?\s*(?:to|-)\s*({NUM})\s*({UNIT_RE}))"
 _FEATURE = r"shall\s+(?:include|be equipped with|provide|support|offer|have|incorporate)"
@@ -20,7 +24,7 @@ _FEATURE = r"shall\s+(?:include|be equipped with|provide|support|offer|have|inco
 
 def evidence_from(doc: ParsedDocument, seg: Segment, excerpt: Optional[str] = None) -> Evidence:
     return Evidence(doc_id=doc.doc_id, filename=doc.filename, page=seg.page, section=seg.section,
-                    segment_index=seg.index, excerpt=excerpt or seg.text, verified=True)
+                    segment_index=seg.index, excerpt=excerpt or seg.text, verified=False)
 
 
 # =========================================================================== requirements
@@ -68,8 +72,14 @@ def parse_requirement_text(rid: str, body: str, pack: DomainPack, source: Eviden
         hit = pack.match(t, None, {"accessory"})
         if not hit:
             return unparsed("Accessory not recognised in domain vocabulary")
+        scope_text = t.split("supplied with", 1)[-1]
+        qm = re.match(r"\s*(\d+|" + "|".join(_WORDNUM) + r")\b", scope_text)
+        qty = None
+        if qm:
+            qty = float(qm.group(1)) if qm.group(1).isdigit() else float(_WORDNUM[qm.group(1)])
         return Requirement(**{**base, "category": hit[0].category}, parameter_key=hit[0].key, kind="accessory",
-                           operator="present")
+                           operator="present", qualifiers=pack.qualifiers_in(scope_text.replace(hit[1], " ")),
+                           quantity=qty)
 
     numeric_kinds = {"numeric", "range", "infra_numeric", "infra_range"}
     mins, maxs = re.findall(_MIN, t), re.findall(_MAX, t)
@@ -127,6 +137,8 @@ class Claim:
     method: str = "deterministic"
     vendor_id: Optional[str] = None
     synonym_rank: int = 0  # 0 = primary synonym
+    qualifiers: list[str] = field(default_factory=list)
+    quantity: Optional[float] = None
 
 
 @dataclass
@@ -170,6 +182,21 @@ def _split_label_value(text: str) -> Optional[tuple[str, str]]:
         if label.strip() and value.strip() and len(label) <= 110:
             return label.strip(), value.strip()
     return None
+
+
+_QTY = [r"\b(?:qty|quantity)\s*[:=]?\s*(\d+)", r"\b(\d+)\s*(?:x|pcs|pc|pieces|sets|units|nos?)\b",
+        r"\bx\s*(\d+)\b", r"^\W*(\d+)\s+(?=[a-z])"]
+
+
+def quantity_in(text: str) -> Optional[float]:
+    """Explicit quantity stated for an item (e.g. '2 x', '(2 pcs)', 'qty 2', 'x2'). None if not stated."""
+    t = norm(text)
+    for pat in _QTY:
+        m = re.search(pat, t)
+        if m:
+            return float(m.group(1))
+    m = re.match(r"^\W*(" + "|".join(k for k in _WORDNUM if k not in ("a", "an")) + r")\s", t)
+    return float(_WORDNUM[m.group(1)]) if m else None
 
 
 def _rank(param, synonym: str) -> int:
@@ -222,8 +249,10 @@ def extract_claims(doc: ParsedDocument, pack: DomainPack) -> ClaimSet:
                 pv = parse_value(value)
                 if "optional" in section_n and pv.flag is None:
                     pv.flag = "optional"
+                scope_txt = norm(f"{label} {value}").replace(syn, " ")
                 cs.claims.append(Claim(key=p.key, category=p.category, label=label, value=pv, evidence=ev,
-                                       vendor_id=doc.vendor_id, synonym_rank=_rank(p, syn)))
+                                       vendor_id=doc.vendor_id, synonym_rank=_rank(p, syn),
+                                       qualifiers=pack.qualifiers_in(scope_txt), quantity=quantity_in(value)))
                 claimed = True
             elif re.search(r"[a-z]", label.lower()) and not re.search(r"\bshall\b", text.lower()) \
                     and norm(label) not in _HEADER_LABELS:
@@ -240,14 +269,16 @@ def extract_claims(doc: ParsedDocument, pack: DomainPack) -> ClaimSet:
                 rv = parse_value(rest.strip(" ()-,:")) if rest.strip(" ()-,:") else None
                 pv = ParsedValue("bool", text, flag=rv.flag if rv and rv.flag else flag)
                 cs.claims.append(Claim(key=p.key, category=p.category, label=text, value=pv, evidence=ev,
-                                       vendor_id=doc.vendor_id, synonym_rank=_rank(p, syn)))
+                                       vendor_id=doc.vendor_id, synonym_rank=_rank(p, syn),
+                                       qualifiers=pack.qualifiers_in(norm(text).replace(syn, " ")),
+                                       quantity=quantity_in(text)))
                 claimed = True
         # ---- exclusion sentences in free text
         if not claimed:
             for sentence in re.split(r"(?<=[.;])\s+", text):
                 s_n = norm(sentence)
                 if any(re.search(r"(?<![a-z])" + re.escape(ph) + r"(?![a-z])", s_n) for ph in pack.exclusion_phrases):
-                    keys = [p.key for p in pack.find_all(sentence, None, {"accessory", "scope"})]
+                    keys = [p.key for p in pack.find_all(sentence, None, {"accessory", "scope", "feature", "document"})]
                     cs.exclusions.append(Exclusion(sentence=sentence.strip(), keys=sorted(set(keys)),
                                                    evidence=evidence_from(doc, seg, sentence.strip()),
                                                    vendor_id=doc.vendor_id))

@@ -84,13 +84,18 @@ class InterfaceAgent(BaseAgent):
 
     # ------------------------------------------------------------------ helpers
     def _add(self, resp, vendor_id, rid, title, cls, expected, observed, evidence, reasoning, domain,
-             ftype=FindingType.INTERFACE_CHECK, confidence=None):
+             ftype=FindingType.INTERFACE_CHECK, confidence=None, root=None):
         conf = confidence if confidence is not None else confidence_for(cls)
-        resp.findings.append(Finding(
+        f = Finding(
             agent=self.name, finding_type=ftype, requirement_id=rid, vendor_id=vendor_id, subject_key=rid,
             title=title, classification=cls, expected_value=expected, observed_value=observed,
             evidence=evidence, reasoning=reasoning, confidence=conf,
-            requires_engineering_review=cls != C.VERIFIED_COMPLIANT, domain=domain))
+            requires_engineering_review=cls != C.VERIFIED_COMPLIANT, domain=domain,
+            root_cause_party=root or ("compatibility" if cls != C.VERIFIED_COMPLIANT else None))
+        if root == "infrastructure":
+            # one infrastructure defect affects every vendor: group them as a single issue (dedup D3)
+            f.issue_key = f"INFRA|{rid}|{cls.value}|{observed}"
+        resp.findings.append(f)
 
     def _vendor_checks(self, vendor_id: str, eq: ClaimSet, infra: ClaimSet, room: dict, pack, resp) -> None:
         cats = [c for c in room if room[c] > 0 and c in pack.categories]
@@ -104,6 +109,14 @@ class InterfaceAgent(BaseAgent):
         for c in cats:
             inl = _fact(eq, f"{c}.if.gas_inlets")
             if inl.missing:
+                # audit fix F9: previously skipped silently, so a gas-consuming device with no stated
+                # inlets produced no gas finding at all
+                if "if.gas_inlets" in pack.interface_statement_required.get(c, []):
+                    self._add(resp, vendor_id, f"IF-GAS-INLETS-{c}", f"{label(c)} gas inlet configuration",
+                              C.EVIDENCE_INSUFFICIENT, "Statement of required medical gas inlets", "Not stated", [],
+                              f"The submission does not state which medical gases the {label(c).lower()} requires; "
+                              "outlet and pressure compatibility cannot be checked.", "medical_gas",
+                              FindingType.UNDOCUMENTED_DEPENDENCY, root="vendor")
                 continue
             if inl.conflict:
                 self._add(resp, vendor_id, f"IF-GAS-INLETS-{c}", f"{label(c)} gas inlets", C.CONFLICTING_EVIDENCE,
@@ -146,10 +159,11 @@ class InterfaceAgent(BaseAgent):
             if outlets.missing:
                 self._add(resp, vendor_id, rid, title, C.EVIDENCE_INSUFFICIENT, f"≥ {n} {gas} outlet(s)", "Not stated",
                           need_ev[gas], "The gas infrastructure submission does not state outlets per theatre.",
-                          "medical_gas", FindingType.UNDOCUMENTED_DEPENDENCY)
+                          "medical_gas", FindingType.UNDOCUMENTED_DEPENDENCY, root="infrastructure")
             elif outlets.conflict:
                 self._add(resp, vendor_id, rid, title, C.CONFLICTING_EVIDENCE, f"≥ {n} {gas} outlet(s)", outlets.raw,
-                          need_ev[gas] + outlets.evidence, "Gas outlet schedules contradict each other.", "medical_gas")
+                          need_ev[gas] + outlets.evidence, "Gas outlet schedules contradict each other.", "medical_gas",
+                          root="infrastructure")
             else:
                 have = outlets.value.items.get(gas, 0)
                 ok = have >= n
@@ -157,26 +171,31 @@ class InterfaceAgent(BaseAgent):
                           f"≥ {n} {gas} outlet(s) (equipment in room: {n} device(s) with {gas} inlet)",
                           f"{have} {gas} outlet(s)", need_ev[gas] + outlets.evidence,
                           f"{have} {gas} outlet(s) provided for {n} consuming device(s).", "medical_gas")
-        # scavenging dependency
+        # scavenging dependency — demand aggregated across categories (audit fix D4: previously one
+        # finding per requiring category, all with the same ID and each checking only its own quantity)
+        agss_need, agss_ev = 0, []
         for c in cats:
             ag = _fact(eq, f"{c}.if.agss_required")
-            if ag.missing or ag.value.flag != "yes":
-                continue
+            if not ag.missing and ag.value.flag == "yes":
+                agss_need += room[c]
+                agss_ev += ag.evidence
+        if agss_need:
             agss = _fact(infra, "MG.agss_per_ot")
             rid, title = "IF-GAS-AGSS", "Anaesthetic gas scavenging (AGSS) terminal"
             if agss.missing:
-                self._add(resp, vendor_id, rid, title, C.EVIDENCE_INSUFFICIENT, f"≥ {room[c]} AGSS terminal(s)",
-                          "Not stated", ag.evidence, f"{label(c)} requires an AGSS connection, but the gas "
-                          "infrastructure submission does not mention AGSS terminals.", "medical_gas",
-                          FindingType.UNDOCUMENTED_DEPENDENCY)
+                self._add(resp, vendor_id, rid, title, C.EVIDENCE_INSUFFICIENT, f"≥ {agss_need} AGSS terminal(s)",
+                          "Not stated", agss_ev, "Equipment requires an AGSS connection, but the gas infrastructure "
+                          "submission does not mention AGSS terminals.", "medical_gas",
+                          FindingType.UNDOCUMENTED_DEPENDENCY, root="infrastructure")
             elif agss.conflict:
-                self._add(resp, vendor_id, rid, title, C.CONFLICTING_EVIDENCE, f"≥ {room[c]}", agss.raw,
-                          ag.evidence + agss.evidence, "Contradictory AGSS statements.", "medical_gas")
+                self._add(resp, vendor_id, rid, title, C.CONFLICTING_EVIDENCE, f"≥ {agss_need}", agss.raw,
+                          agss_ev + agss.evidence, "Contradictory AGSS statements.", "medical_gas", root="infrastructure")
             else:
-                ok = (agss.value.value or 0) >= room[c]
+                have = agss.value.value or 0
+                ok = have >= agss_need
                 self._add(resp, vendor_id, rid, title, C.VERIFIED_COMPLIANT if ok else C.VERIFIED_NON_COMPLIANT,
-                          f"≥ {room[c]}", agss.raw, ag.evidence + agss.evidence,
-                          f"{agss.raw} AGSS terminal(s) for {room[c]} workstation(s).", "medical_gas")
+                          f"≥ {agss_need}", agss.raw, agss_ev + agss.evidence,
+                          f"{agss.raw} AGSS terminal(s) for {agss_need} device(s) requiring scavenging.", "medical_gas")
 
         # ================= ELECTRICAL =================
         volt = _fact(infra, "EL.supply_voltage")
@@ -262,10 +281,11 @@ class InterfaceAgent(BaseAgent):
             if ups_out.missing:
                 self._add(resp, vendor_id, rid, title, C.EVIDENCE_INSUFFICIENT, f"≥ {n_ups}", "Not stated", ups_ev,
                           "UPS-backed outlets per theatre are not stated.", "electrical",
-                          FindingType.UNDOCUMENTED_DEPENDENCY)
+                          FindingType.UNDOCUMENTED_DEPENDENCY, root="infrastructure")
             elif ups_out.conflict:
                 self._add(resp, vendor_id, rid, title, C.CONFLICTING_EVIDENCE, f"≥ {n_ups}", ups_out.raw,
-                          ups_ev + ups_out.evidence, "Contradictory outlet counts.", "electrical")
+                          ups_ev + ups_out.evidence, "Contradictory UPS outlet counts in the electrical submission.",
+                          "electrical", root="infrastructure")
             else:
                 have = ups_out.value.value or 0
                 ok = have >= n_ups
@@ -277,10 +297,12 @@ class InterfaceAgent(BaseAgent):
             if data_out.missing:
                 self._add(resp, vendor_id, rid, title, C.EVIDENCE_INSUFFICIENT, f"≥ {net_devices}", "Not stated",
                           net_ev, "Equipment requires a network connection but the electrical submission does not "
-                          "mention data outlets.", "electrical", FindingType.UNDOCUMENTED_DEPENDENCY)
+                          "mention data outlets.", "electrical", FindingType.UNDOCUMENTED_DEPENDENCY,
+                          root="infrastructure")
             elif data_out.conflict:
                 self._add(resp, vendor_id, rid, title, C.CONFLICTING_EVIDENCE, f"≥ {net_devices}", data_out.raw,
-                          net_ev + data_out.evidence, "Contradictory data outlet counts.", "electrical")
+                          net_ev + data_out.evidence, "Contradictory data outlet counts.", "electrical",
+                          root="infrastructure")
             else:
                 have = data_out.value.value or 0
                 ok = have >= net_devices

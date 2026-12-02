@@ -58,8 +58,18 @@ def agent_contract(agent_id: str):
     return AGENTS[agent_id].contract()
 
 
+def _guard(request: AgentRequest) -> None:
+    try:
+        services.enforce_path_policy(request.documents)
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc))
+    except ValueError as exc:
+        raise HTTPException(413, str(exc))
+
+
 @app.post("/agents/ot-orchestrator/run", response_model=OrchestratorResult)
 def run_orchestrator(request: AgentRequest, persist: bool = False):
+    _guard(request)
     return Orchestrator(db() if persist else None).run(request)
 
 
@@ -67,6 +77,7 @@ def run_orchestrator(request: AgentRequest, persist: bool = False):
 def run_agent(agent_id: str, request: AgentRequest):
     if agent_id not in AGENTS:
         raise HTTPException(404, "Unknown agent (use /agents/ot-orchestrator/run for the orchestrator)")
+    _guard(request)
     return AGENTS[agent_id].run(request)
 
 
@@ -106,8 +117,9 @@ async def upload_document(project_id: str, file: UploadFile = File(...), role: s
     d = db()
     if d.get_project(project_id) is None:
         raise HTTPException(404, "Unknown project")
+    data = await file.read(services.MAX_UPLOAD_BYTES + 1)
     try:
-        did = services.save_upload(d, project_id, file.filename, await file.read(), role, vendor_id)
+        did = services.save_upload(d, project_id, file.filename, data, role, vendor_id)
     except ValueError as exc:
         raise HTTPException(400, str(exc))
     return {"doc_id": did}

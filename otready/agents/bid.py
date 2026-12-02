@@ -5,7 +5,8 @@ from ..ingestion.extract import extract_claims, extract_line_items
 from ..ingestion.parsers import role_docs
 from ..models import (AgentRequest, AgentResponse, Classification, DocRole, Evidence, Finding, FindingType,
                       VendorBidSummary)
-from ..validation.rules import confidence_for, evaluate
+from ..validation.rules import (apply_exclusions, combine_versions, confidence_for, evaluate,
+                                group_requirement_versions)
 from .base import BaseAgent
 from .spec import requirements_from_specs
 
@@ -41,6 +42,7 @@ class BidAgent(BaseAgent):
         for vendor_id, docs in sorted(vendors.items()):
             summary = VendorBidSummary(vendor_id=vendor_id, quotation_doc=", ".join(d.filename for d in docs))
             claims, exclusions = [], []
+            totals: list[tuple[float, str]] = []
             for d in docs:
                 cs = extract_claims(d, pack)
                 claims += cs.claims
@@ -48,39 +50,44 @@ class BidAgent(BaseAgent):
                 items, total, currency, _ = extract_line_items(d)
                 summary.line_items += items
                 if total is not None:
-                    summary.total_price = (summary.total_price or 0) + total
+                    totals.append((total, d.filename))
                 summary.currency = summary.currency or currency
             summary.exclusions = [e.sentence for e in exclusions]
+            # audit fix: several quotation documents (e.g. a revised offer) used to be SUMMED into one price
+            distinct_totals = sorted({t for t, _ in totals})
+            if len(distinct_totals) == 1:
+                summary.total_price = distinct_totals[0]
+            elif len(distinct_totals) > 1:
+                summary.total_price = None
+                summary.comparability_note = ("Conflicting quoted totals: " +
+                                              "; ".join(f"{t:,.0f} ({f})" for t, f in totals))
+                resp.findings.append(Finding(
+                    agent=self.name, finding_type=FindingType.HIDDEN_EXCLUSION, requirement_id="PRICE-TOTAL",
+                    vendor_id=vendor_id, subject_key="PRICE-TOTAL", title="Quoted total price",
+                    classification=C.CONFLICTING_EVIDENCE, expected_value="One stated total",
+                    observed_value=summary.comparability_note, evidence=[],
+                    reasoning="The vendor submitted more than one quotation with different totals. Establish which "
+                              "offer is valid; prices are not added together.", confidence=0.9,
+                    escalation_reason="Conflicting quotations", domain="commercial"))
 
-            for r in bid_reqs:
-                matching = [c for c in claims if c.key == r.parameter_key]
-                res = evaluate(r, matching)
+            for rid, versions, _ in group_requirement_versions(bid_reqs):
+                r = versions[0]
+                res = combine_versions(versions, [
+                    evaluate(v, [c for c in claims if c.key == v.parameter_key],
+                             partial_policy=pack.partial_qualifier_policy) for v in versions])
                 excl = [e for e in exclusions if r.parameter_key in e.keys]
+                res, hidden = apply_exclusions(res, excl)
                 cls, reasoning, evidence = res.classification, res.reasoning, list(res.evidence)
                 observed, conf = res.observed, res.confidence
                 ftype = FindingType.SCOPE_GAP if r.category == "SC" else FindingType.MISSING_ACCESSORY
-                if excl:
-                    ex_ev = [e.evidence for e in excl]
-                    ex_txt = " | ".join(e.sentence for e in excl)
+                if hidden:
                     ftype = FindingType.HIDDEN_EXCLUSION
-                    if cls == C.VERIFIED_COMPLIANT:
-                        cls = C.CONFLICTING_EVIDENCE
-                        reasoning = (f"Listed as '{res.observed}', but the quotation's terms/notes contain an "
-                                     f"exclusion: \"{ex_txt}\". Hidden or partial exclusion — clarify with vendor.")
-                    elif cls == C.EVIDENCE_INSUFFICIENT:
-                        cls = C.VERIFIED_NON_COMPLIANT
-                        reasoning = f"Not listed in the scope/accessory schedule and explicitly excluded: \"{ex_txt}\"."
-                    else:
-                        reasoning += f" Also excluded in notes: \"{ex_txt}\"."
-                    observed = f"{res.observed} / excluded in notes" if res.observed != "Not stated" else "Excluded in notes"
-                    evidence = evidence + ex_ev
-                    conf = confidence_for(cls)
                 elif cls == C.VERIFIED_COMPLIANT:
                     ftype = FindingType.REQUIREMENT_COMPLIANCE
                 param = pack.parameters.get(r.parameter_key)
                 label = param.label if param else r.parameter_key
                 resp.findings.append(Finding(
-                    agent=self.name, finding_type=ftype, requirement_id=r.requirement_id, vendor_id=vendor_id,
+                    agent=self.name, finding_type=ftype, requirement_id=rid, vendor_id=vendor_id,
                     subject_key=r.parameter_key, title=label, classification=cls,
                     expected_value=r.expected_display, observed_value=observed,
                     evidence=evidence + [r.source], reasoning=reasoning, confidence=conf,
@@ -91,8 +98,22 @@ class BidAgent(BaseAgent):
 
             # exclusions that do not map to any known requirement still need a human eye
             n = 0
+            bid_keys = {r.parameter_key for r in bid_reqs}
+            other = {r.parameter_key: r for r in reqs if r.parse_status == "parsed" and r.parameter_key not in bid_keys}
             for e in exclusions:
-                if e.keys and any(k in {r.parameter_key for r in bid_reqs} for k in e.keys):
+                if e.keys and any(k in bid_keys for k in e.keys):
+                    continue
+                named = [other[k] for k in e.keys if k in other]
+                if named:  # e.g. "Capnography is not included in the offered price" -> required feature excluded
+                    for r in named:
+                        resp.findings.append(Finding(
+                            agent=self.name, finding_type=FindingType.HIDDEN_EXCLUSION, requirement_id=r.requirement_id,
+                            vendor_id=vendor_id, subject_key=r.parameter_key, title=pack.parameters[r.parameter_key].label,
+                            classification=C.VERIFIED_NON_COMPLIANT, expected_value=r.expected_display,
+                            observed_value="Excluded in quotation", evidence=[e.evidence, r.source],
+                            reasoning=f"The quotation excludes a specified item: \"{e.sentence}\".",
+                            confidence=confidence_for(C.VERIFIED_NON_COMPLIANT), escalation_reason="Exclusion found",
+                            domain="commercial"))
                     continue
                 n += 1
                 resp.findings.append(Finding(
@@ -108,7 +129,7 @@ class BidAgent(BaseAgent):
             problems = [k for k, v in {**summary.scope, **summary.accessories}.items() if v != "Included"]
             if summary.total_price is None:
                 summary.price_comparable = False
-                summary.comparability_note = "No stated total price found in the quotation."
+                summary.comparability_note = summary.comparability_note or "No stated total price found in the quotation."
             elif problems:
                 summary.price_comparable = False
                 summary.comparability_note = ("Price is not like-for-like: " + ", ".join(problems) +

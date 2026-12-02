@@ -50,6 +50,15 @@ class DocRole(str, Enum):
     OTHER = "other"
 
 
+class AssuranceLevel(str, Enum):
+    """How far a finding has been assured — shown everywhere a finding is shown."""
+    MACHINE_ASSESSED = "MACHINE_ASSESSED"      # rule output; citations not (yet) independently re-verified
+    EVIDENCE_VERIFIED = "EVIDENCE_VERIFIED"    # every cited excerpt re-located verbatim in the source document
+    HUMAN_APPROVED = "HUMAN_APPROVED"          # a named reviewer agreed with the finding
+    HUMAN_OVERRIDDEN = "HUMAN_OVERRIDDEN"      # a named reviewer replaced the machine classification
+    HUMAN_REJECTED = "HUMAN_REJECTED"          # a named reviewer judged the finding wrong
+
+
 class FindingType(str, Enum):
     REQUIREMENT_COMPLIANCE = "requirement_compliance"
     MISSING_ACCESSORY = "missing_accessory"
@@ -123,6 +132,9 @@ class Requirement(BaseModel):
     unit: Optional[str] = None
     text: str
     source: Evidence
+    qualifiers: list[str] = Field(default_factory=list,
+                                  description="Scope qualifiers that must ALL be evidenced, e.g. ['adult','paediatric']")
+    quantity: Optional[float] = Field(None, description="Minimum quantity for accessory requirements")
     extraction_method: Literal["deterministic", "llm"] = "deterministic"
     parse_status: Literal["parsed", "unparsed"] = "parsed"
     parse_note: Optional[str] = None
@@ -143,8 +155,14 @@ class Requirement(BaseModel):
         if self.operator == "eq":
             return f"= {_fmt(self.value)}{u}"
         if self.operator in {"present", "included", "submitted"}:
-            return {"present": "Provided / included", "included": "Included in offered price",
+            base = {"present": "Provided / included", "included": "Included in offered price",
                     "submitted": "Document submitted"}[self.operator]
+            extra = []
+            if self.quantity and self.quantity > 1:
+                extra.append(f"qty ≥ {self.quantity:g}")
+            if self.qualifiers:
+                extra.append("covering " + " + ".join(self.qualifiers))
+            return base + (f" ({'; '.join(extra)})" if extra else "")
         return "See requirement text"
 
 
@@ -172,6 +190,24 @@ class Finding(BaseModel):
     human_review_status: ReviewStatus = ReviewStatus.PENDING
     escalation_reason: Optional[str] = None
     domain: Optional[str] = None  # e.g. "medical_gas", "electrical", "anaesthesia_workstation"
+    issue_key: Optional[str] = Field(None, description="Findings sharing a key describe one underlying issue")
+    root_cause_party: Optional[str] = Field(None, description="vendor | infrastructure | compatibility")
+    merged_from: list[str] = Field(default_factory=list, description="IDs of exact duplicates merged into this one")
+    machine_classification: Optional[Classification] = Field(
+        None, description="Original machine classification, preserved when a human overrides it")
+    review_carried_from: Optional[str] = Field(None, description="Finding ID whose human review was carried forward")
+
+    @property
+    def assurance_level(self) -> AssuranceLevel:
+        if self.human_review_status == ReviewStatus.APPROVED:
+            return AssuranceLevel.HUMAN_APPROVED
+        if self.human_review_status == ReviewStatus.OVERRIDDEN:
+            return AssuranceLevel.HUMAN_OVERRIDDEN
+        if self.human_review_status == ReviewStatus.REJECTED:
+            return AssuranceLevel.HUMAN_REJECTED
+        if self.evidence and all(e.verified for e in self.evidence):
+            return AssuranceLevel.EVIDENCE_VERIFIED
+        return AssuranceLevel.MACHINE_ASSESSED
 
     # convenience accessors required by the evidence system
     @property

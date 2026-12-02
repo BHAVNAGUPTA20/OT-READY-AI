@@ -43,7 +43,10 @@ def test_stateless_agent_call_with_base64_documents(client, dev_folder):
     assert f["evidence"][0]["excerpt"] == "Maximum fresh gas flow | 12 L/min"
 
 
-def test_orchestrator_endpoint(client, dev_request):
+def test_orchestrator_endpoint(client, dev_request, dev_folder, monkeypatch):
+    blocked = client.post("/agents/ot-orchestrator/run", json=dev_request.model_dump(mode="json"))
+    assert blocked.status_code == 403  # temp folder is outside the allowed document roots
+    monkeypatch.setenv("OTREADY_ALLOWED_DOC_ROOTS", str(dev_folder))
     r = client.post("/agents/ot-orchestrator/run", json=dev_request.model_dump(mode="json"))
     assert r.status_code == 200 and r.json()["status"] == "completed"
 
@@ -99,7 +102,11 @@ def test_mcp_server_stdio_roundtrip(dev_folder):
              "path": str(dev_folder / "bravo_quotation.docx")}]
 
     async def run():
-        params = StdioServerParameters(command=sys.executable, args=["-m", "otready.mcp_server"], cwd=str(ROOT))
+        import os
+
+        env = {**os.environ, "OTREADY_ALLOWED_DOC_ROOTS": str(dev_folder)}
+        params = StdioServerParameters(command=sys.executable, args=["-m", "otready.mcp_server"], cwd=str(ROOT),
+                                       env=env)
         async with stdio_client(params) as (r, w):
             async with ClientSession(r, w) as s:
                 await s.initialize()

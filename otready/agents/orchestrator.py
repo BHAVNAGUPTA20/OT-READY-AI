@@ -98,7 +98,13 @@ class Orchestrator:
             conflicts = detect_conflicts(findings)
             findings += conflicts
             self._step(steps, job_id, "cross_check", "completed", conflicts=len(conflicts))
+            findings, merged = consolidate(findings)
+            self._step(steps, job_id, "deduplicate", "completed", merged_exact_duplicates=merged,
+                       issue_groups=len({f.issue_key for f in findings}))
             escalate(findings, request.options.review_threshold)
+            carried = self._carry_forward_reviews(request.project_id, findings) if self.db else 0
+            if carried:
+                self._audit(job_id, self.name, "reviews.carried_forward", {"count": carried})
 
             bid_summaries = [b for r in responses for b in r.bid_summaries]
             summary = summarise(findings, reqs, bid_summaries, load_pack(request.options.domain_pack))
@@ -107,6 +113,10 @@ class Orchestrator:
             status = "completed" if all(r.status == "completed" for r in responses) and not errs else "partial"
             if any(r.status == "failed" for r in responses):
                 status = "partial"
+            if not reqs:  # audit fix: no specification => nothing was assessed; never report "completed"
+                status = "partial"
+                issues.append("No requirements were extracted (no specification supplied or none readable); "
+                              "no compliance assessment was possible.")
             result = OrchestratorResult(job_id=job_id, project_id=request.project_id, status=status,
                                         started_at=started, finished_at=utcnow(), steps=steps, findings=findings,
                                         requirements=reqs, bid_summaries=bid_summaries, validation_issues=issues,
@@ -126,6 +136,32 @@ class Orchestrator:
                 self.db.update_job(job_id, status="failed", steps=steps, error=str(exc))
             self._audit(job_id, self.name, "job.failed", {"error": str(exc)})
             raise
+
+    def _carry_forward_reviews(self, project_id, findings: list[Finding]) -> int:
+        """Audit fix H-02: re-running an analysis used to silently discard every human review decision.
+
+        A decision is carried forward only if the new finding is the same item with the same machine
+        classification AND byte-identical cited evidence; otherwise it is left PENDING for a fresh review."""
+        prev = self.db.latest_job(project_id) if project_id else None
+        if not prev:
+            return 0
+        reviewed = {}
+        for f in self.db.get_findings(prev["id"]):
+            if f.human_review_status in (ReviewStatus.APPROVED, ReviewStatus.REJECTED, ReviewStatus.OVERRIDDEN):
+                reviewed[_review_key(f)] = f
+        n = 0
+        for f in findings:
+            old = reviewed.get(_review_key(f))
+            if old is None:
+                continue
+            f.human_review_status = old.human_review_status
+            f.review_carried_from = old.finding_id
+            if old.human_review_status == ReviewStatus.OVERRIDDEN:
+                f.machine_classification = f.classification
+                f.classification = old.classification
+            f.reasoning += f" [Human review carried forward from {old.finding_id}; evidence unchanged.]"
+            n += 1
+        return n
 
     def _call(self, agent, request, steps, job_id) -> AgentResponse:
         self._step(steps, job_id, agent.name, "running")
@@ -181,9 +217,61 @@ def detect_conflicts(findings: list[Finding]) -> list[Finding]:
                 requirement_id=fs[0].requirement_id, vendor_id=vendor, subject_key=key,
                 title=f"Cross-document conflict: {fs[0].title}", classification=C.CONFLICTING_EVIDENCE,
                 expected_value=fs[0].expected_value, observed_value=desc, evidence=ev,
-                reasoning="The vendor's technical submission and commercial quotation disagree about this item: "
+                reasoning="Different documents from this vendor lead to incompatible outcomes for the same item: "
                           + desc + ". Clarify with the vendor before award.",
-                confidence=0.9, domain=fs[0].domain, escalation_reason="Agents disagree"))
+                confidence=0.9, domain=fs[0].domain, escalation_reason="Agents disagree",
+                issue_key=f"{vendor}|{key}"))
+    return out
+
+
+def _review_key(f: Finding) -> tuple:
+    machine = (f.machine_classification or f.classification).value
+    ev = tuple(sorted((e.filename, e.page or 0, e.excerpt) for e in f.evidence))
+    return (f.agent, f.vendor_id, f.requirement_id, machine, ev)
+
+
+SEVERITY = {C.VERIFIED_NON_COMPLIANT: 3, C.CONFLICTING_EVIDENCE: 2, C.EVIDENCE_INSUFFICIENT: 1, C.VERIFIED_COMPLIANT: 0}
+
+
+def consolidate(findings: list[Finding]) -> tuple[list[Finding], int]:
+    """Deduplicate without losing provenance.
+
+    1. Exact duplicates (same agent, vendor, requirement, classification) are merged: evidence is unioned and
+       the dropped finding IDs are kept in ``merged_from``.
+    2. Every finding receives an ``issue_key``; findings describing one underlying issue (same item assessed
+       by OT-SPEC and OT-BID, the cross-agent conflict about it, or one infrastructure defect repeated per
+       vendor) share it. Nothing is deleted — reports count issues by key."""
+    out: list[Finding] = []
+    index: dict[tuple, Finding] = {}
+    merged = 0
+    for f in findings:
+        k = (f.agent, f.vendor_id, f.requirement_id, f.classification)
+        if k in index:
+            keep = index[k]
+            for e in f.evidence:
+                if e not in keep.evidence:
+                    keep.evidence.append(e)
+            keep.merged_from.append(f.finding_id)
+            keep.merged_from.extend(f.merged_from)
+            merged += 1
+            continue
+        index[k] = f
+        out.append(f)
+    for f in out:
+        if not f.issue_key:
+            f.issue_key = f"{f.vendor_id or '-'}|{f.subject_key or f.requirement_id}"
+    return out, merged
+
+
+def consolidated_items(findings: list[Finding]) -> dict[tuple, Classification]:
+    """Worst outcome per (vendor, item) across agents — the basis of readiness figures (dedup D1/D2)."""
+    out: dict[tuple, Classification] = {}
+    for f in findings:
+        if not f.vendor_id:
+            continue
+        k = (f.vendor_id, f.subject_key or f.requirement_id)
+        if k not in out or SEVERITY[f.classification] > SEVERITY[out[k]]:
+            out[k] = f.classification
     return out
 
 
@@ -191,10 +279,11 @@ def summarise(findings: list[Finding], reqs, bids, pack) -> dict:
     by_class = Counter(f.classification.value for f in findings)
     vendors = sorted({f.vendor_id for f in findings if f.vendor_id})
     per_vendor = {}
+    items = consolidated_items(findings)
     for v in vendors:
-        vf = [f for f in findings if f.vendor_id == v and f.finding_type != FindingType.CROSS_AGENT_CONFLICT]
-        cnt = Counter(f.classification.value for f in vf)
-        total = len(vf)
+        vf = [f for f in findings if f.vendor_id == v]
+        cnt = Counter(c.value for (vv, _), c in items.items() if vv == v)  # one count per item, worst outcome
+        total = sum(cnt.values())
         per_vendor[v] = {
             "assessed": total, **{k: cnt.get(k, 0) for k in [c.value for c in C]},
             "readiness_pct": round(100 * cnt.get(C.VERIFIED_COMPLIANT.value, 0) / total, 1) if total else 0.0,
@@ -204,7 +293,12 @@ def summarise(findings: list[Finding], reqs, bids, pack) -> dict:
             "currency": next((b.currency for b in bids if b.vendor_id == v), None),
             "price_comparable": next((b.price_comparable for b in bids if b.vendor_id == v), None),
         }
+    issue_keys = {f.issue_key for f in findings if f.classification != C.VERIFIED_COMPLIANT}
     return {
+        "unique_open_issues": len(issue_keys),
+        "assurance": dict(Counter(f.assurance_level.value for f in findings)),
+        "counting_note": "Vendor counts are per item (worst outcome across agents); 'findings_total' counts every "
+                         "agent finding; 'unique_open_issues' groups findings that describe one underlying issue.",
         "requirements_total": len(reqs),
         "requirements_parsed": sum(1 for r in reqs if r.parse_status == "parsed"),
         "requirements_unparsed": sum(1 for r in reqs if r.parse_status == "unparsed"),

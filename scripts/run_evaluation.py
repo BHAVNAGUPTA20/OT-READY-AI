@@ -84,13 +84,14 @@ def section(name: str, r: dict) -> list[str]:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--llm", action="store_true", help="enable Gemini assistance (requires GEMINI_API_KEY)")
+    ap.add_argument("--out", default="reports", help="output folder (baseline results are kept in reports/baseline_v0.1.0)")
     args = ap.parse_args()
     results = {}
     for name, folder in SETS.items():
         if not (folder / "manifest.json").exists():
             generate(folder, name)
         results[name] = evaluate_folder(folder, use_llm=args.llm)
-    out = ROOT / "reports"
+    out = ROOT / args.out
     out.mkdir(exist_ok=True)
     ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     L = ["# OT-READY AI — Measured evaluation report", "", f"Run: {ts} · Gemini assistance: "

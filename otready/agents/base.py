@@ -7,6 +7,7 @@ from typing import Any
 
 from ..domain.lexicon import load_pack
 from ..ingestion.parsers import parse_many
+from ..validation.guard import verify_evidence
 from ..models import (AgentRequest, AgentResponse, Classification, Finding, ParsedDocument,
                       ReviewStatus, utcnow)
 
@@ -43,6 +44,12 @@ class BaseAgent(ABC):
             parsed, errors = parse_many(request.documents)
             resp.errors.extend(errors)
             self._run(request, parsed, pack, resp)
+            # audit fix: evidence is verified independently of the code that produced it, so even a
+            # standalone agent call (API/MCP) never returns self-certified "verified" evidence
+            docs = {p.doc_id: p for p in parsed}
+            for f in resp.findings:
+                for ev in f.evidence:
+                    ev.verified = verify_evidence(ev, docs)[0]
             escalate(resp.findings, request.options.review_threshold)
             if errors:
                 resp.status = "partial"

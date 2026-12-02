@@ -42,6 +42,18 @@ class DomainPack:
     parameters: dict[str, Parameter]
     exclusion_phrases: list[str]
     default_room_config: dict[str, int] = field(default_factory=dict)
+    qualifiers: dict[str, list[str]] = field(default_factory=dict)
+    partial_qualifier_policy: str = "insufficient"
+    interface_statement_required: dict[str, list[str]] = field(default_factory=dict)
+
+    def qualifiers_in(self, text: str) -> list[str]:
+        """Canonical scope qualifiers mentioned in text (word-boundary match), in vocabulary order."""
+        t = norm(text)
+        found = []
+        for canon, syns in self.qualifiers.items():
+            if any(re.search(r"(?<![a-z0-9])" + re.escape(norm(s)) + r"(?![a-z0-9])", t) for s in syns):
+                found.append(canon)
+        return found
 
     # ---------------------------------------------------------------- categories
     def category_for_id(self, requirement_id: str) -> Optional[str]:
@@ -86,7 +98,7 @@ class DomainPack:
         for p in self.params_in(category, kinds):
             for syn in p.norm_synonyms:
                 ok = t.startswith(syn) if whole_label else bool(
-                    re.search(r"(?<![a-z0-9])" + re.escape(syn) + r"(?![a-z0-9])", t))
+                    re.search(r"(?<![a-z0-9])" + re.escape(syn) + r"(?:s|es)?(?![a-z0-9])", t))
                 if ok:
                     hits.append((len(syn), p, syn))
                     break
@@ -102,7 +114,7 @@ class DomainPack:
         t = norm(text)
         found = []
         for p in self.params_in(category, kinds):
-            if any(re.search(r"(?<![a-z0-9])" + re.escape(s) + r"(?![a-z0-9])", t) for s in p.norm_synonyms):
+            if any(re.search(r"(?<![a-z0-9])" + re.escape(s) + r"(?:s|es)?(?![a-z0-9])", t) for s in p.norm_synonyms):
                 found.append(p)
         # drop parameters whose matched synonym is contained in a longer matched one of another param
         return found
@@ -126,7 +138,10 @@ def load_pack(name: str = "ot_healthcare") -> DomainPack:
                                     synonyms=item["synonyms"], dimension=item.get("dimension"))
     return DomainPack(name=raw["name"], title=raw.get("title", raw["name"]), categories=raw["categories"],
                       parameters=params, exclusion_phrases=[norm(x) for x in raw.get("exclusion_phrases", [])],
-                      default_room_config=raw.get("default_room_config", {}))
+                      default_room_config=raw.get("default_room_config", {}),
+                      qualifiers=raw.get("qualifiers", {}),
+                      partial_qualifier_policy=raw.get("partial_qualifier_policy", "insufficient"),
+                      interface_statement_required=raw.get("interface_statement_required", {}))
 
 
 def available_packs() -> list[str]:

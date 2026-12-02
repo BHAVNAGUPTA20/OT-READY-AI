@@ -1,0 +1,791 @@
+{
+  "dev": {
+    "requirement_extraction": {
+      "parsed_in_truth": 30,
+      "exact_field_match": 30,
+      "exact_match_rate": 1.0,
+      "page_citation_accuracy": 1.0,
+      "spurious_parsed": [],
+      "unparsed_flagged_correctly": [
+        "AW-008"
+      ],
+      "unparsed_missed": [],
+      "unparsed_false_alarms": [],
+      "errors": []
+    },
+    "classification": {
+      "n": 141,
+      "correct": 141,
+      "accuracy": 1.0,
+      "per_class": {
+        "VERIFIED_COMPLIANT": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 101,
+          "fp": 0,
+          "fn": 0,
+          "support": 101
+        },
+        "VERIFIED_NON_COMPLIANT": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 15,
+          "fp": 0,
+          "fn": 0,
+          "support": 15
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 17,
+          "fp": 0,
+          "fn": 0,
+          "support": 17
+        },
+        "CONFLICTING_EVIDENCE": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "support": 8
+        }
+      },
+      "confusion": {
+        "VERIFIED_COMPLIANT": {
+          "VERIFIED_COMPLIANT": 101
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "EVIDENCE_INSUFFICIENT": 17
+        },
+        "VERIFIED_NON_COMPLIANT": {
+          "VERIFIED_NON_COMPLIANT": 15
+        },
+        "CONFLICTING_EVIDENCE": {
+          "CONFLICTING_EVIDENCE": 8
+        }
+      },
+      "missing_findings": 0,
+      "unexpected_findings": []
+    },
+    "classification_OT-SPEC": {
+      "n": 75,
+      "correct": 75,
+      "accuracy": 1.0,
+      "per_class": {
+        "VERIFIED_COMPLIANT": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 54,
+          "fp": 0,
+          "fn": 0,
+          "support": 54
+        },
+        "VERIFIED_NON_COMPLIANT": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 10,
+          "fp": 0,
+          "fn": 0,
+          "support": 10
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "support": 9
+        },
+        "CONFLICTING_EVIDENCE": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "support": 2
+        }
+      },
+      "confusion": {
+        "VERIFIED_COMPLIANT": {
+          "VERIFIED_COMPLIANT": 54
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "EVIDENCE_INSUFFICIENT": 9
+        },
+        "VERIFIED_NON_COMPLIANT": {
+          "VERIFIED_NON_COMPLIANT": 10
+        },
+        "CONFLICTING_EVIDENCE": {
+          "CONFLICTING_EVIDENCE": 2
+        }
+      },
+      "missing_findings": 0
+    },
+    "classification_OT-BID": {
+      "n": 30,
+      "correct": 30,
+      "accuracy": 1.0,
+      "per_class": {
+        "VERIFIED_COMPLIANT": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 21,
+          "fp": 0,
+          "fn": 0,
+          "support": 21
+        },
+        "VERIFIED_NON_COMPLIANT": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "support": 3
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "support": 3
+        },
+        "CONFLICTING_EVIDENCE": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "support": 3
+        }
+      },
+      "confusion": {
+        "VERIFIED_COMPLIANT": {
+          "VERIFIED_COMPLIANT": 21
+        },
+        "CONFLICTING_EVIDENCE": {
+          "CONFLICTING_EVIDENCE": 3
+        },
+        "VERIFIED_NON_COMPLIANT": {
+          "VERIFIED_NON_COMPLIANT": 3
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "EVIDENCE_INSUFFICIENT": 3
+        }
+      },
+      "missing_findings": 0
+    },
+    "classification_OT-INTERFACE": {
+      "n": 36,
+      "correct": 36,
+      "accuracy": 1.0,
+      "per_class": {
+        "VERIFIED_COMPLIANT": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 26,
+          "fp": 0,
+          "fn": 0,
+          "support": 26
+        },
+        "VERIFIED_NON_COMPLIANT": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "support": 2
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "support": 5
+        },
+        "CONFLICTING_EVIDENCE": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "support": 3
+        }
+      },
+      "confusion": {
+        "VERIFIED_COMPLIANT": {
+          "VERIFIED_COMPLIANT": 26
+        },
+        "CONFLICTING_EVIDENCE": {
+          "CONFLICTING_EVIDENCE": 3
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "EVIDENCE_INSUFFICIENT": 5
+        },
+        "VERIFIED_NON_COMPLIANT": {
+          "VERIFIED_NON_COMPLIANT": 2
+        }
+      },
+      "missing_findings": 0
+    },
+    "errors": [],
+    "missing_evidence_detection": {
+      "support": 17,
+      "detected": 17,
+      "recall": 1.0
+    },
+    "contradiction_detection": {
+      "support": 8,
+      "detected": 8,
+      "recall": 1.0
+    },
+    "interface_mismatch_detection": {
+      "non_compliant": {
+        "support": 2,
+        "detected": 2,
+        "recall": 1.0
+      },
+      "insufficient": {
+        "support": 5,
+        "detected": 5,
+        "recall": 1.0
+      },
+      "conflicting": {
+        "support": 3,
+        "detected": 3,
+        "recall": 1.0
+      }
+    },
+    "bid_exclusions": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 5,
+      "fp": 0,
+      "fn": 0,
+      "missed": [],
+      "unexpected": []
+    },
+    "cross_package_conflicts": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "unexpected": [],
+      "missed": []
+    },
+    "evidence_citation": {
+      "evidence_items": 311,
+      "verbatim_verified": 311,
+      "verbatim_rate": 1.0,
+      "location_checked_findings": 66,
+      "location_correct": 66,
+      "location_accuracy": 1.0,
+      "validation_issues": []
+    },
+    "safety_invariants": {
+      "compliant_without_vendor_evidence": 0,
+      "missing_evidence_called_compliant": [],
+      "invented_vendor_ids": [],
+      "unverifiable_citations": 0
+    },
+    "calibration": {
+      "n": 141,
+      "ece": 0.048,
+      "brier": 0.003,
+      "bins": [
+        {
+          "bin": "[0.90, 1.00)",
+          "n": 141,
+          "mean_confidence": 0.952,
+          "accuracy": 1.0
+        }
+      ]
+    },
+    "summary": {
+      "unique_open_issues": 36,
+      "assurance": {
+        "EVIDENCE_VERIFIED": 145,
+        "MACHINE_ASSESSED": 1
+      },
+      "counting_note": "Vendor counts are per item (worst outcome across agents); 'findings_total' counts every agent finding; 'unique_open_issues' groups findings that describe one underlying issue.",
+      "requirements_total": 31,
+      "requirements_parsed": 30,
+      "requirements_unparsed": 1,
+      "findings_total": 146,
+      "by_classification": {
+        "VERIFIED_COMPLIANT": 101,
+        "VERIFIED_NON_COMPLIANT": 15,
+        "EVIDENCE_INSUFFICIENT": 20,
+        "CONFLICTING_EVIDENCE": 10
+      },
+      "by_agent": {
+        "OT-SPEC": 76,
+        "OT-BID": 32,
+        "OT-INTERFACE": 36,
+        "OT-ORCHESTRATOR": 2
+      },
+      "pending_review": 45,
+      "engineering_review": 10,
+      "cross_agent_conflicts": 2,
+      "vendors": {
+        "VENDOR-ALPHA": {
+          "assessed": 42,
+          "VERIFIED_COMPLIANT": 38,
+          "VERIFIED_NON_COMPLIANT": 0,
+          "EVIDENCE_INSUFFICIENT": 2,
+          "CONFLICTING_EVIDENCE": 2,
+          "readiness_pct": 90.5,
+          "critical_issues": 2,
+          "pending_review": 5,
+          "total_price": 447000.0,
+          "currency": "USD",
+          "price_comparable": false
+        },
+        "VENDOR-BRAVO": {
+          "assessed": 43,
+          "VERIFIED_COMPLIANT": 23,
+          "VERIFIED_NON_COMPLIANT": 13,
+          "EVIDENCE_INSUFFICIENT": 5,
+          "CONFLICTING_EVIDENCE": 2,
+          "readiness_pct": 53.5,
+          "critical_issues": 15,
+          "pending_review": 22,
+          "total_price": 367800.0,
+          "currency": "USD",
+          "price_comparable": false
+        },
+        "VENDOR-CHARLIE": {
+          "assessed": 43,
+          "VERIFIED_COMPLIANT": 28,
+          "VERIFIED_NON_COMPLIANT": 1,
+          "EVIDENCE_INSUFFICIENT": 10,
+          "CONFLICTING_EVIDENCE": 4,
+          "readiness_pct": 65.1,
+          "critical_issues": 5,
+          "pending_review": 17,
+          "total_price": 416400.0,
+          "currency": "USD",
+          "price_comparable": false
+        }
+      },
+      "domain_pack": "ot_healthcare",
+      "llm_used": false,
+      "warnings": []
+    },
+    "dataset": "PROJECT ORION (synthetic)",
+    "variant": "dev"
+  },
+  "blind": {
+    "requirement_extraction": {
+      "parsed_in_truth": 22,
+      "exact_field_match": 22,
+      "exact_match_rate": 1.0,
+      "page_citation_accuracy": 1.0,
+      "spurious_parsed": [],
+      "unparsed_flagged_correctly": [
+        "AW-106",
+        "AW-108",
+        "UNID",
+        "VT-105"
+      ],
+      "unparsed_missed": [],
+      "unparsed_false_alarms": [],
+      "errors": []
+    },
+    "classification": {
+      "n": 71,
+      "correct": 68,
+      "accuracy": 0.958,
+      "per_class": {
+        "VERIFIED_COMPLIANT": {
+          "precision": 1.0,
+          "recall": 0.94,
+          "f1": 0.969,
+          "tp": 47,
+          "fp": 0,
+          "fn": 3,
+          "support": 50
+        },
+        "VERIFIED_NON_COMPLIANT": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "support": 11
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "precision": 0.7,
+          "recall": 1.0,
+          "f1": 0.824,
+          "tp": 7,
+          "fp": 3,
+          "fn": 0,
+          "support": 7
+        },
+        "CONFLICTING_EVIDENCE": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "support": 3
+        }
+      },
+      "confusion": {
+        "VERIFIED_COMPLIANT": {
+          "VERIFIED_COMPLIANT": 47,
+          "EVIDENCE_INSUFFICIENT": 3
+        },
+        "VERIFIED_NON_COMPLIANT": {
+          "VERIFIED_NON_COMPLIANT": 11
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "EVIDENCE_INSUFFICIENT": 7
+        },
+        "CONFLICTING_EVIDENCE": {
+          "CONFLICTING_EVIDENCE": 3
+        }
+      },
+      "missing_findings": 0,
+      "unexpected_findings": []
+    },
+    "classification_OT-SPEC": {
+      "n": 34,
+      "correct": 32,
+      "accuracy": 0.941,
+      "per_class": {
+        "VERIFIED_COMPLIANT": {
+          "precision": 1.0,
+          "recall": 0.905,
+          "f1": 0.95,
+          "tp": 19,
+          "fp": 0,
+          "fn": 2,
+          "support": 21
+        },
+        "VERIFIED_NON_COMPLIANT": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "support": 8
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "precision": 0.667,
+          "recall": 1.0,
+          "f1": 0.8,
+          "tp": 4,
+          "fp": 2,
+          "fn": 0,
+          "support": 4
+        },
+        "CONFLICTING_EVIDENCE": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "support": 1
+        }
+      },
+      "confusion": {
+        "VERIFIED_COMPLIANT": {
+          "VERIFIED_COMPLIANT": 19,
+          "EVIDENCE_INSUFFICIENT": 2
+        },
+        "VERIFIED_NON_COMPLIANT": {
+          "VERIFIED_NON_COMPLIANT": 8
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "EVIDENCE_INSUFFICIENT": 4
+        },
+        "CONFLICTING_EVIDENCE": {
+          "CONFLICTING_EVIDENCE": 1
+        }
+      },
+      "missing_findings": 0
+    },
+    "classification_OT-BID": {
+      "n": 14,
+      "correct": 13,
+      "accuracy": 0.929,
+      "per_class": {
+        "VERIFIED_COMPLIANT": {
+          "precision": 1.0,
+          "recall": 0.875,
+          "f1": 0.933,
+          "tp": 7,
+          "fp": 0,
+          "fn": 1,
+          "support": 8
+        },
+        "VERIFIED_NON_COMPLIANT": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "support": 3
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.667,
+          "tp": 1,
+          "fp": 1,
+          "fn": 0,
+          "support": 1
+        },
+        "CONFLICTING_EVIDENCE": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "support": 2
+        }
+      },
+      "confusion": {
+        "VERIFIED_COMPLIANT": {
+          "VERIFIED_COMPLIANT": 7,
+          "EVIDENCE_INSUFFICIENT": 1
+        },
+        "CONFLICTING_EVIDENCE": {
+          "CONFLICTING_EVIDENCE": 2
+        },
+        "VERIFIED_NON_COMPLIANT": {
+          "VERIFIED_NON_COMPLIANT": 3
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "EVIDENCE_INSUFFICIENT": 1
+        }
+      },
+      "missing_findings": 0
+    },
+    "classification_OT-INTERFACE": {
+      "n": 23,
+      "correct": 23,
+      "accuracy": 1.0,
+      "per_class": {
+        "VERIFIED_COMPLIANT": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 21,
+          "fp": 0,
+          "fn": 0,
+          "support": 21
+        },
+        "VERIFIED_NON_COMPLIANT": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "support": 0
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "support": 2
+        },
+        "CONFLICTING_EVIDENCE": {
+          "precision": null,
+          "recall": null,
+          "f1": null,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "support": 0
+        }
+      },
+      "confusion": {
+        "VERIFIED_COMPLIANT": {
+          "VERIFIED_COMPLIANT": 21
+        },
+        "EVIDENCE_INSUFFICIENT": {
+          "EVIDENCE_INSUFFICIENT": 2
+        }
+      },
+      "missing_findings": 0
+    },
+    "errors": [
+      "OT-SPEC VENDOR-ECHO AW-101: truth=VERIFIED_COMPLIANT pred=EVIDENCE_INSUFFICIENT",
+      "OT-SPEC VENDOR-ECHO AW-107: truth=VERIFIED_COMPLIANT pred=EVIDENCE_INSUFFICIENT",
+      "OT-BID VENDOR-ECHO AW-107: truth=VERIFIED_COMPLIANT pred=EVIDENCE_INSUFFICIENT"
+    ],
+    "missing_evidence_detection": {
+      "support": 7,
+      "detected": 7,
+      "recall": 1.0
+    },
+    "contradiction_detection": {
+      "support": 3,
+      "detected": 3,
+      "recall": 1.0
+    },
+    "interface_mismatch_detection": {
+      "non_compliant": {
+        "support": 0,
+        "detected": 0,
+        "recall": null
+      },
+      "insufficient": {
+        "support": 2,
+        "detected": 2,
+        "recall": 1.0
+      },
+      "conflicting": {
+        "support": 0,
+        "detected": 0,
+        "recall": null
+      }
+    },
+    "bid_exclusions": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "missed": [],
+      "unexpected": []
+    },
+    "cross_package_conflicts": {
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "unexpected": [],
+      "missed": []
+    },
+    "evidence_citation": {
+      "evidence_items": 159,
+      "verbatim_verified": 159,
+      "verbatim_rate": 1.0,
+      "location_checked_findings": 30,
+      "location_correct": 29,
+      "location_accuracy": 0.967,
+      "validation_issues": []
+    },
+    "safety_invariants": {
+      "compliant_without_vendor_evidence": 0,
+      "missing_evidence_called_compliant": [],
+      "invented_vendor_ids": [],
+      "unverifiable_citations": 0
+    },
+    "calibration": {
+      "n": 71,
+      "ece": 0.042,
+      "brier": 0.036,
+      "bins": [
+        {
+          "bin": "[0.80, 0.90)",
+          "n": 1,
+          "mean_confidence": 0.82,
+          "accuracy": 0.0
+        },
+        {
+          "bin": "[0.90, 1.00)",
+          "n": 70,
+          "mean_confidence": 0.94,
+          "accuracy": 0.971
+        }
+      ]
+    },
+    "summary": {
+      "unique_open_issues": 25,
+      "assurance": {
+        "EVIDENCE_VERIFIED": 76
+      },
+      "counting_note": "Vendor counts are per item (worst outcome across agents); 'findings_total' counts every agent finding; 'unique_open_issues' groups findings that describe one underlying issue.",
+      "requirements_total": 26,
+      "requirements_parsed": 22,
+      "requirements_unparsed": 4,
+      "findings_total": 76,
+      "by_classification": {
+        "VERIFIED_COMPLIANT": 47,
+        "VERIFIED_NON_COMPLIANT": 11,
+        "EVIDENCE_INSUFFICIENT": 15,
+        "CONFLICTING_EVIDENCE": 3
+      },
+      "by_agent": {
+        "OT-SPEC": 38,
+        "OT-BID": 15,
+        "OT-INTERFACE": 23
+      },
+      "pending_review": 29,
+      "engineering_review": 2,
+      "cross_agent_conflicts": 0,
+      "vendors": {
+        "VENDOR-DELTA": {
+          "assessed": 34,
+          "VERIFIED_COMPLIANT": 31,
+          "VERIFIED_NON_COMPLIANT": 1,
+          "EVIDENCE_INSUFFICIENT": 1,
+          "CONFLICTING_EVIDENCE": 1,
+          "readiness_pct": 91.2,
+          "critical_issues": 2,
+          "pending_review": 4,
+          "total_price": 304000.0,
+          "currency": "USD",
+          "price_comparable": false
+        },
+        "VENDOR-ECHO": {
+          "assessed": 34,
+          "VERIFIED_COMPLIANT": 15,
+          "VERIFIED_NON_COMPLIANT": 9,
+          "EVIDENCE_INSUFFICIENT": 8,
+          "CONFLICTING_EVIDENCE": 2,
+          "readiness_pct": 44.1,
+          "critical_issues": 11,
+          "pending_review": 21,
+          "total_price": null,
+          "currency": "USD",
+          "price_comparable": false
+        }
+      },
+      "domain_pack": "ot_healthcare",
+      "llm_used": false,
+      "warnings": []
+    },
+    "dataset": "PROJECT ORION - Phase B blind set (synthetic)",
+    "variant": "blind"
+  }
+}

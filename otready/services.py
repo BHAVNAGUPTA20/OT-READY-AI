@@ -48,14 +48,60 @@ def load_demo_project(db: Database, folder: Path = DEMO_DIR, project_id: str = D
 
 def save_upload(db: Database, project_id: str, filename: str, data: bytes, role: str,
                 vendor_id: Optional[str]) -> str:
-    safe = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(filename).name)
-    if Path(safe).suffix.lower() not in {".pdf", ".docx", ".txt", ".md"}:
-        raise ValueError("Only PDF, DOCX, TXT and MD files are supported")
-    folder = get_settings().upload_dir / project_id
+    safe = re.sub(r"[^A-Za-z0-9._-]+", "_", Path(filename).name)[:120]
+    validate_upload(safe, data)
+    sha = hashlib.sha256(data).hexdigest()
+    folder = get_settings().upload_dir / re.sub(r"[^A-Za-z0-9_-]+", "_", project_id)
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / safe
-    path.write_bytes(data)
-    return db.add_document(project_id, safe, role, str(path), vendor_id or None, hashlib.sha256(data).hexdigest())
+    # audit fix S-05: content-addressed storage — re-uploading a file with the same name no longer
+    # overwrites the bytes that earlier findings cite
+    path = folder / f"{sha[:16]}_{safe}"
+    if not path.exists():
+        path.write_bytes(data)
+    return db.add_document(project_id, safe, role, str(path), vendor_id or None, sha)
+
+
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+_MAGIC = {".pdf": b"%PDF-", ".docx": b"PK\x03\x04"}
+
+
+def validate_upload(filename: str, data: bytes) -> None:
+    """Extension allow-list, size limit and magic-byte check (audit fix S-04)."""
+    ext = Path(filename).suffix.lower()
+    if ext not in {".pdf", ".docx", ".txt", ".md"}:
+        raise ValueError("Only PDF, DOCX, TXT and MD files are supported")
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise ValueError(f"File exceeds the {MAX_UPLOAD_BYTES // (1024 * 1024)} MB limit")
+    if not data:
+        raise ValueError("Empty file")
+    magic = _MAGIC.get(ext)
+    if magic and not data.startswith(magic):
+        raise ValueError(f"File content does not match its {ext} extension")
+    if ext in {".txt", ".md"}:
+        try:
+            data.decode("utf-8")
+        except UnicodeDecodeError:
+            raise ValueError("Text files must be UTF-8")
+
+
+def allowed_roots() -> list[Path]:
+    import os
+
+    extra = [Path(p).resolve() for p in os.getenv("OTREADY_ALLOWED_DOC_ROOTS", "").split(os.pathsep) if p]
+    return [(ROOT / "data").resolve(), get_settings().upload_dir.resolve(), *extra]
+
+
+def enforce_path_policy(documents) -> None:
+    """Audit fix S-03: API/MCP callers may only reference server files inside the allowed roots.
+    Previously any readable .pdf/.docx/.txt/.md on the server could be parsed and echoed back."""
+    roots = allowed_roots()
+    for d in documents:
+        if d.path:
+            p = Path(d.path).resolve()
+            if not any(p == r or r in p.parents for r in roots):
+                raise PermissionError(f"Path not permitted: {d.path}")
+        if d.content_b64 and len(d.content_b64) > MAX_UPLOAD_BYTES * 4 // 3 + 4:
+            raise ValueError("Inline document exceeds size limit")
 
 
 def build_request(db: Database, project_id: str, use_llm: Optional[bool] = None) -> AgentRequest:
@@ -83,6 +129,16 @@ def latest_state(db: Database, project_id: str) -> Optional[dict]:
     findings = db.get_findings(job["id"])
     reqs = [Requirement.model_validate(r) for r in (db.get_artifact(job["id"], "requirements") or [])]
     bids = [VendorBidSummary.model_validate(b) for b in (db.get_artifact(job["id"], "bid_summaries") or [])]
+    # audit fix H-03: the stored summary is a snapshot taken before any human review; recompute it so
+    # dashboards and reports reflect approvals/overrides
+    from .agents.orchestrator import summarise
+    from .domain.lexicon import load_pack
+
+    project = db.get_project(project_id) or {"config": {}}
+    summary = summarise(findings, reqs, bids, load_pack(project["config"].get("domain_pack", "ot_healthcare")))
+    summary["warnings"] = job["summary"].get("warnings", [])
+    summary["llm_used"] = job["summary"].get("llm_used", False)
+    job = {**job, "summary": summary, "summary_at_run": job["summary"]}
     return {"job": job, "findings": findings, "requirements": reqs, "bid_summaries": bids,
             "validation_issues": db.get_artifact(job["id"], "validation_issues") or []}
 
@@ -99,6 +155,7 @@ def findings_table(findings: list[Finding]) -> list[dict]:
             "Page/Section": ", ".join(x for x in [f"p.{e.page}" if e and e.page else None,
                                                   e.section if e else None] if x) or "—",
             "Evidence excerpt": e.excerpt if e else "—", "Reasoning": f.reasoning, "Confidence": f.confidence,
-            "Human review": f.human_review_status.value, "Engineering review": f.requires_engineering_review,
-            "Domain": f.domain or "—"})
+            "Human review": f.human_review_status.value, "Assurance": f.assurance_level.value,
+            "Engineering review": f.requires_engineering_review,
+            "Issue group": f.issue_key or "—", "Domain": f.domain or "—"})
     return rows

@@ -8,6 +8,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+import html
+
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -64,7 +66,7 @@ def db():
 
 
 def kpi(col, label, value):
-    col.markdown(f'<div class="kpi"><div class="l">{label}</div><div class="v">{value}</div></div>',
+    col.markdown(f'<div class="kpi"><div class="l">{esc(label)}</div><div class="v">{esc(value)}</div></div>',
                  unsafe_allow_html=True)
 
 
@@ -72,8 +74,18 @@ def pill(cls: str) -> str:
     return f'<span class="pill" style="background:{COLORS[cls]}">{SHORT[cls]}</span>'
 
 
+def esc(x) -> str:
+    """Audit fix S-06: document/vendor/user text must never be rendered as raw HTML (stored XSS)."""
+    return html.escape(str(x if x is not None else ""))
+
+
 def hero(title, subtitle):
-    st.markdown(f'<div class="ot-hero"><h1>{title}</h1><p>{subtitle}</p></div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="ot-hero"><h1>{esc(title)}</h1><p>{esc(subtitle)}</p></div>', unsafe_allow_html=True)
+
+
+def csv_safe(df: pd.DataFrame) -> pd.DataFrame:
+    """Audit fix S-08: neutralise spreadsheet formula injection in exported CSV."""
+    return df.map(lambda v: "'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r") else v)
 
 
 def state():
@@ -104,19 +116,22 @@ def findings_df(findings) -> pd.DataFrame:
 
 
 def evidence_panel(f):
-    st.markdown(f"**{f.title}** — {pill(f.classification.value)} &nbsp; confidence **{f.confidence:.2f}** "
-                f"&nbsp; review: `{f.human_review_status.value}`", unsafe_allow_html=True)
+    st.markdown(f"**{esc(f.title)}** — {pill(f.classification.value)} &nbsp; confidence **{f.confidence:.2f}** "
+                f"&nbsp; review: `{f.human_review_status.value}` &nbsp; assurance: `{f.assurance_level.value}`",
+                unsafe_allow_html=True)
+    if f.machine_classification and f.machine_classification != f.classification:
+        st.caption(f"Machine classification was {f.machine_classification.value}; changed by human review.")
     c1, c2 = st.columns(2)
-    c1.markdown(f"**Expected:** {f.expected_value or '—'}")
-    c2.markdown(f"**Observed:** {f.observed_value or '—'}")
-    st.markdown(f"**Reasoning:** {f.reasoning}")
+    c1.text(f"Expected: {f.expected_value or '—'}")
+    c2.text(f"Observed: {f.observed_value or '—'}")
+    st.text(f"Reasoning: {f.reasoning}")
     if f.escalation_reason:
         st.caption(f"Escalation: {f.escalation_reason}")
     for e in f.evidence:
         loc = ", ".join(x for x in [f"p.{e.page}" if e.page else None, f"§ {e.section}" if e.section else None] if x)
         badge = "✔ verified verbatim" if e.verified else "✖ NOT verified"
-        st.markdown(f'<div class="evidence"><b>{e.filename}</b> · {loc or "—"} · {badge}<br>{e.excerpt}</div>',
-                    unsafe_allow_html=True)
+        st.markdown(f'<div class="evidence"><b>{esc(e.filename)}</b> · {esc(loc or "—")} · {badge}<br>'
+                    f'{esc(e.excerpt)}</div>', unsafe_allow_html=True)
 
 
 def class_filter(key: str):
@@ -244,7 +259,7 @@ def page_projects():
         pid = st.session_state.get("project_id")
         if pid:
             p = db().get_project(pid)
-            st.markdown(f"**Selected:** {p['name']}  \n{p['description'] or ''}")
+            st.text(f"Selected: {p['name']}\n{p['description'] or ''}")
             pack = load_pack(p["config"].get("domain_pack", "ot_healthcare"))
             st.caption(f"Domain pack: {pack.title} — {len(pack.parameters)} parameters in vocabulary")
 
@@ -344,7 +359,7 @@ def page_vendor_comparison():
     for b in bids:
         with st.expander(f"{b.vendor_id} — {len(b.exclusions)} exclusion statement(s)"):
             for x in b.exclusions:
-                st.markdown(f'<div class="evidence">{x}</div>', unsafe_allow_html=True)
+                st.markdown(f'<div class="evidence">{esc(x)}</div>', unsafe_allow_html=True)
             if b.line_items:
                 st.dataframe(pd.DataFrame(b.line_items), hide_index=True, width="stretch")
     st.subheader("Evidence")
@@ -431,7 +446,7 @@ def page_risk():
     df = findings_df(out)
     if not df.empty:
         st.dataframe(df.drop(columns=["Finding ID"]), hide_index=True, width="stretch", height=520)
-        st.download_button("Download register (CSV)", df.to_csv(index=False).encode(), "risk_register.csv", "text/csv")
+        st.download_button("Download register (CSV)", csv_safe(df).to_csv(index=False).encode(), "risk_register.csv", "text/csv")
 
 
 def page_history():

@@ -79,7 +79,10 @@ NO = ["no", "not included", "not available", "not supported", "not offered", "ex
       "by others", "n", "not provided"]
 OPTIONAL = ["optional", "option", "at additional cost", "at extra cost", "available as option", "optional extra"]
 PENDING = ["to be provided", "to follow", "after award", "on request", "will be submitted", "upon award",
-           "will be provided", "post award"]
+           "will be provided", "post award", "to be confirmed", "tbc", "tba", "subject to confirmation"]
+# phrases that, appearing anywhere after an affirmative token, qualify or limit it
+PARTIAL = ["excluding", "except", "excludes", "excluded", "not included", "by others", "without", "limited to",
+           "only for", "subject to", "partially", "partial"]
 
 GAS_ALIASES = {"o2": "O2", "oxygen": "O2", "air": "AIR", "medical air": "AIR", "n2o": "N2O",
                "nitrous oxide": "N2O", "vac": "VAC", "vacuum": "VAC", "co2": "CO2", "agss": "AGSS"}
@@ -126,6 +129,11 @@ def parse_value(raw: str) -> ParsedValue:
         if u1 and unit_info(u1) and unit_info(u2) and unit_info(u1)[1] == unit_info(u2)[1] and u1 != u2:
             lo = lo * unit_info(u1)[2] / unit_info(u2)[2]
         return ParsedValue("range", text, value=lo, value_max=parse_number(m.group(3)), unit=u2)
+    m = re.match(rf"^({NUM})\s*({UNIT_RE})?\s*(?:±|\+/-|\+-)\s*({NUM})\s*(%|{UNIT_RE})?", t)
+    if m:  # tolerance band -> explicit range (audit fix: tolerance was silently dropped)
+        nominal, unit, tol = parse_number(m.group(1)), m.group(2), parse_number(m.group(3))
+        delta = nominal * tol / 100 if m.group(4) == "%" else tol
+        return ParsedValue("range", text, value=nominal - delta, value_max=nominal + delta, unit=unit)
     m = re.match(rf"^(?:approx\.?\s*|approximately\s*|max\.?\s*|min\.?\s*)?({NUM})\s*({UNIT_RE})?(?:\s|$|\(|,|;)", t + " ")
     if m and not re.match(rf"^{NUM}\s*x\s", t):
         unit = m.group(2)
@@ -135,10 +143,28 @@ def parse_value(raw: str) -> ParsedValue:
     gas_items = _parse_gas_list(t)
     if gas_items:
         return ParsedValue("list", text, items=gas_items)
-    for tokens, flag in ((PENDING, "pending"), (OPTIONAL, "optional"), (NO, "no"), (YES, "yes")):
-        if _starts_with_token(t, tokens):
-            return ParsedValue("bool", text, flag=flag)
+    # Whole-statement scan (audit fix F2): a leading "Yes"/"Available" must not hide a later
+    # "on request", "at additional cost" or "excluding ..." qualifier.
+    lead_no = _starts_with_token(t, NO)
+    lead_yes = _starts_with_token(t, YES)
+    lead_opt = _starts_with_token(t, OPTIONAL)
+    lead_pend = _starts_with_token(t, PENDING)
+    if lead_pend or _contains_any(t, PENDING):
+        return ParsedValue("bool", text, flag="pending")
+    if lead_no:
+        return ParsedValue("bool", text, flag="no")
+    if lead_opt or _contains_any(t, OPTIONAL):
+        if lead_opt or lead_yes:
+            return ParsedValue("bool", text, flag="optional")
+    if lead_yes:
+        if _contains_any(t[len(lead_yes):], PARTIAL):
+            return ParsedValue("bool", text, flag="partial")
+        return ParsedValue("bool", text, flag="yes")
     return ParsedValue("text", text)
+
+
+def _contains_any(t: str, phrases: list[str]) -> bool:
+    return any(re.search(r"(?<![a-z0-9])" + re.escape(p) + r"(?![a-z0-9])", t) for p in phrases)
 
 
 def _parse_gas_list(t: str) -> dict[str, int]:

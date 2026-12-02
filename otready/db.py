@@ -170,6 +170,7 @@ class Database:
             f = Finding.model_validate_json(row["json"])
             f.human_review_status = status
             if override_classification:
+                f.machine_classification = f.machine_classification or f.classification
                 f.reasoning += f" [Human override by {reviewer}: {row['classification']} → {override_classification}. {note}]"
                 f.classification = Classification(override_classification)
             c.execute("UPDATE findings SET review_status=?, reviewer=?, review_note=?, reviewed_at=?, json=?, "
@@ -191,6 +192,9 @@ class Database:
     # ------------------------------------------------------------ audit (hash chain)
     def audit(self, job_id: Optional[str], actor: str, action: str, details: Optional[dict] = None) -> None:
         with self.conn() as c:
+            # audit fix S-07: take the write lock BEFORE reading the chain head, so two concurrent
+            # writers cannot both append to the same predecessor and fork the chain
+            c.execute("BEGIN IMMEDIATE")
             prev = c.execute("SELECT hash FROM audit_log ORDER BY id DESC LIMIT 1").fetchone()
             prev_hash = prev["hash"] if prev else "GENESIS"
             ts = utcnow()
