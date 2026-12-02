@@ -388,7 +388,8 @@ def test_api_blocks_reading_arbitrary_server_files(temp_db, tmp_path):
 def test_dashboard_escapes_document_text():
     from pathlib import Path
 
-    src = (Path(__file__).resolve().parent.parent / "app" / "streamlit_app.py").read_text()
+    app = Path(__file__).resolve().parent.parent / "app"
+    src = "\n".join(p.read_text() for p in app.rglob("*.py"))
     assert "{e.excerpt}" not in src and "{x}</div>" not in src  # raw interpolation into HTML removed
     assert "{esc(e.excerpt)}" in src
 

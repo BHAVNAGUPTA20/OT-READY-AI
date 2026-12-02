@@ -33,7 +33,10 @@ def ensure_demo_documents(folder: Path = DEMO_DIR, variant: str = "dev") -> dict
 def load_demo_project(db: Database, folder: Path = DEMO_DIR, project_id: str = DEMO_PROJECT_ID,
                       variant: str = "dev") -> str:
     m = ensure_demo_documents(folder, variant)
-    db.create_project(m["project"]["name"], m["project"]["description"], is_synthetic=True,
+    # Shown as an Evaluation Workspace with an "Illustrative Dataset" classification (is_synthetic=True keeps the
+    # flag explicit in data and exports).
+    db.create_project("PROJECT ORION", "Operating theatre equipment and infrastructure assessment (6 theatres). "
+                      "Illustrative dataset for evaluation — not real vendor submissions.", is_synthetic=True,
                       config={"room_config": m["project"]["room_config"], "domain_pack": "ot_healthcare",
                               "theatres": 6}, project_id=project_id)
     existing = {d["filename"] for d in db.list_documents(project_id)}

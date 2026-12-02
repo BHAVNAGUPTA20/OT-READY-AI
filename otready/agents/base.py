@@ -80,6 +80,7 @@ def escalate(findings: list[Finding], threshold: float) -> None:
             reasons.append("no evidence attached")
         if reasons:
             f.human_review_status = ReviewStatus.PENDING
-            f.escalation_reason = "; ".join(dict.fromkeys(([f.escalation_reason] if f.escalation_reason else []) + reasons))
+            prior = [x.strip() for x in (f.escalation_reason or "").split(";") if x.strip()]
+            f.escalation_reason = "; ".join(dict.fromkeys(prior + reasons))  # idempotent across layers
         else:
             f.human_review_status = ReviewStatus.NOT_REQUIRED

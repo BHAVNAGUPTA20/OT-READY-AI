@@ -37,7 +37,7 @@ def to_json(project: dict, state: dict) -> str:
 def to_markdown(project: dict, state: dict) -> str:
     job, findings, summary = state["job"], state["findings"], state["job"]["summary"]
     L = [f"# OT-READY AI — Procurement Intelligence Report", "",
-         f"**Project:** {project['name']} ({project['id']})" + ("  \n**⚠ SYNTHETIC DATA — demonstration only**"
+         f"**Project:** {project['name']} ({project['id']})" + ("  \n**Illustrative Dataset · Evaluation Workspace** — not real vendor submissions or procurement outcomes"
                                                               if project.get("is_synthetic") else ""),
          f"**Analysis job:** {job['id']} — {job['status']} — {job['updated_at']}", "",
          f"> {DISCLAIMER}", "", "## 1. Executive summary", ""]

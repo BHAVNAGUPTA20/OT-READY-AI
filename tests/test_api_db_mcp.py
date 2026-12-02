@@ -67,7 +67,7 @@ def test_project_flow_review_report_and_audit(client, temp_db, dev_folder):
     f = next(x for x in client.get(f"/projects/{pid}/findings").json() if x["finding_id"] == fid)
     assert f["human_review_status"] == "OVERRIDDEN" and f["classification"] == "VERIFIED_COMPLIANT"
     md = client.get(f"/projects/{pid}/report").text
-    assert "Procurement Intelligence Report" in md and "SYNTHETIC" in md and "Dr Test" not in md or True
+    assert "Procurement Intelligence Report" in md and "Illustrative Dataset" in md
     assert client.get(f"/projects/{pid}/report", params={"fmt": "docx"}).content[:2] == b"PK"
     js = json.loads(client.get(f"/projects/{pid}/report", params={"fmt": "json"}).text)
     assert js["findings"] and js["disclaimer"]
@@ -124,18 +124,86 @@ def test_mcp_server_stdio_roundtrip(dev_folder):
     assert f["SC-001"].classification.value == "CONFLICTING_EVIDENCE"
 
 
-@pytest.mark.slow
-def test_dashboard_renders_all_pages(temp_db):
+PAGE_KEYS = {"executive": "PROJECT ORION", "workspace": "Project Workspace", "repository": "Document Repository",
+             "requirements": "Requirement Extraction", "vendors": "Vendor Comparison",
+             "compliance": "Technical Compliance", "gas": "Medical Gas Interface",
+             "electrical": "Electrical & UPS Interface", "risk": "Risk Register",
+             "activity": "Agent Activity & Audit Trail", "review": "Human Review Centre",
+             "limitations": "Validation & Limitations", "report": "Procurement Intelligence Report"}
+
+
+def _render(page):
+    import streamlit as st
     from streamlit.testing.v1 import AppTest
 
+    st.cache_resource.clear()  # the app caches its DB handle; each test uses its own temporary database
+
+    at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=120)
+    at.session_state["_page"] = page
+    at.run()
+    return at
+
+
+@pytest.mark.slow
+def test_dashboard_renders_every_page(temp_db):
     from otready import services
 
     pid = services.load_demo_project(temp_db)
     services.run_project(temp_db, pid)
-    at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=120)
+    for key, title in PAGE_KEYS.items():
+        at = _render(key)
+        assert not at.exception, (key, [e.value for e in at.exception])
+        html = " ".join(m.value for m in at.markdown)
+        assert title.replace("&", "&amp;") in html or title in html, key  # the routed page actually rendered
+        # wording policy: no "Synthetic"/"Demo" product labels in the interface chrome
+        assert "Synthetic demonstration" not in html and "SYNTHETIC DEMONSTRATION" not in html
+        assert "Evaluation Workspace" in html
+
+
+@pytest.mark.slow
+def test_dashboard_empty_states_without_assessment(temp_db):
+    temp_db.create_project("Empty workspace")
+    for key in ("executive", "risk", "review", "report"):
+        at = _render(key)
+        assert not at.exception, (key, [e.value for e in at.exception])
+
+
+@pytest.mark.slow
+def test_creating_a_workspace_switches_to_it(temp_db):
+    """Regression for a UI bug found by the browser workflow test: creating a workspace raised
+    StreamlitWidgetAlreadyInstantiatedError and uploads then went to the previous workspace."""
+    from otready import services
+
+    services.load_demo_project(temp_db)
+    at = _render("workspace")
+    next(t for t in at.text_input if t.label == "Workspace name").input("Block C theatres")
+    next(b for b in at.button if b.label == "Create workspace").click()
     at.run()
-    assert not at.exception
-    import app.streamlit_app  # noqa: F401  (ensures module imports cleanly)
-    for page in at.sidebar.radio[0].options:
-        at.sidebar.radio[0].set_value(page).run()
-        assert not at.exception, (page, [e.value for e in at.exception])
+    assert not at.exception, [e.value for e in at.exception]
+    new = next(p for p in temp_db.list_projects() if p["name"] == "Block C theatres")
+    assert at.session_state["project_id"] == new["id"]
+
+
+def test_ui_escapes_document_text():
+    from app.ui.components import esc
+
+    assert esc("<script>alert(1)</script>") == "&lt;script&gt;alert(1)&lt;/script&gt;"
+
+
+@pytest.mark.slow
+def test_override_requires_explicit_classification(temp_db):
+    """Regression: the override selector used to default to the first alternative classification, so an
+    unattentive reviewer could silently turn a non-compliance into 'compliant'."""
+    from otready import services
+
+    pid = services.load_demo_project(temp_db)
+    services.run_project(temp_db, pid)
+    at = _render("review")
+    next(t for t in at.text_input if t.label == "Reviewer name and role").input("Reviewer")
+    at.segmented_control[0].set_value("Override").run()
+    sel = next(s for s in at.selectbox if s.label == "Correct classification")
+    assert sel.value is None
+    next(t for t in at.text_area if "Rationale" in t.label).input("test")
+    next(b for b in at.button if b.label == "Submit decision…").click().run()
+    assert any("explicitly" in e.value for e in at.error)
+    assert not any(f.human_review_status.value == "OVERRIDDEN" for f in services.latest_state(temp_db, pid)["findings"])

@@ -108,3 +108,10 @@ def test_regression_pm105_partial_accessory_scope_not_compliant(tmp_path):
     assert "paediatric" in f.reasoning and f.human_review_status == ReviewStatus.PENDING
     req = next(r for r in resp.requirements if r.requirement_id == "PM-105")
     assert req.qualifiers == ["adult", "paediatric"]
+
+
+
+def test_escalation_reason_has_no_repeated_parts(dev_result):
+    for f in dev_result.findings:
+        parts = [x.strip() for x in (f.escalation_reason or "").split(";") if x.strip()]
+        assert len(parts) == len(set(parts)), f.escalation_reason

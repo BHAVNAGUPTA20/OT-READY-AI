@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="48" viewBox="0 0 260 48">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#0ea5b7"/></linearGradient></defs>
+  <path d="M24 3 L42 10 V24 C42 35 34 42 24 45 C14 42 6 35 6 24 V10 Z" fill="none" stroke="url(#g)" stroke-width="3"/>
+  <path d="M15 24 l6 6 l12 -13" fill="none" stroke="#e2e8f0" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="54" y="23" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="19" font-weight="700" fill="#f8fafc" letter-spacing="0.5">OT-READY <tspan fill="#2dd4bf">AI</tspan></text>
+  <text x="54" y="39" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif" font-size="9.2" fill="#94a3b8" letter-spacing="1.1">INTELLIGENCE BEFORE INSTALLATION</text>
+</svg>
